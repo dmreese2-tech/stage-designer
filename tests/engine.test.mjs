@@ -558,3 +558,20 @@ console.log("ALL PASS 4");
   assert.deepEqual([focusRow(els.find((f) => f.id === "a"), els).aim, focusRow(els.find((f) => f.id === "a"), els).tilt], ["—", "—"]);
   console.log("ALL PASS plot pages");
 }
+
+// ── plot zoom boxes ──
+{
+  const { fixtureBounds, battenBounds, pieceBounds, unionBounds, fitBox } = await import("../src/plotPages.js");
+  const bt = { id: "b", type: "batten", category: "battens", x1: 100, y1: 200, x2: 500, y2: 200, trim: 20 };
+  const fx = { id: "f", type: "par", category: "lighting", x: 300, y: 200, w: 24, h: 24, battenId: "b", aim: { x: 300, y: 400 } };
+  const els = [bt, fx];
+  const plain = fixtureBounds(fx, els, false), beam = fixtureBounds(fx, els, true);
+  assert.ok(plain.x1 - plain.x0 < 60, "symbol only is small");
+  assert.ok(beam.y1 > 400 && beam.y0 <= plain.y0 + 1e-6, "beam footprint reaches the aim point and below");
+  const u = unionBounds([battenBounds(bt), beam]); assert.equal(u.x0, 90); assert.equal(u.x1, 510); assert.ok(u.y1 > 400);
+  const fb = fitBox(u); assert.ok(fb.x < u.x0 && fb.x + fb.w > u.x1 && fb.y + fb.h > u.y1, "padded");
+  const tiny = fitBox(pieceBounds({ type: "flat", x: 50, y: 50, w: 20, h: 8 })); assert.ok(tiny.w >= 12 * 20 - 1e-6 && tiny.h >= tiny.w * 0.3 - 1e-6, "pinpoint grows to a minimum crop");
+  assert.equal(fitBox(null), null); assert.equal(unionBounds([null]), null);
+  const wall = pieceBounds({ type: "wall", x1: 0, y1: 0, x2: 200, y2: 0 }); assert.ok(wall.x1 >= 200 && wall.x0 <= 0);
+  console.log("ALL PASS plot zoom");
+}

@@ -1,7 +1,7 @@
 import LOGO_SVG from "./printLogo.js";
 import { GRID, GEL_PRESETS, FIXTURE_DEFS, SET_DEFS } from "./constants.js";
 import { fmtTrim } from "./units.js";
-import { battenGroups, plotPagePlan, focusRow } from "./plotPages.js";
+import { battenGroups, plotPagePlan, focusRow, fixtureBounds, battenBounds, pieceBounds, unionBounds, fitBox } from "./plotPages.js";
 import { buildPrintDoc, openPrintDoc, getPrintSettings } from "./printDoc.js";
 // pdf.js — print-to-PDF documents (instrument schedule and design plot). Pure string builders, no server.
 // ── PDF generation (pure JS, no server) ──────────────────────────────────────
@@ -152,8 +152,9 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
   };
 
   // Serialize the plot. With a group, every piece is still drawn but only that group's pieces get number badges.
-  const buildSvg = (group) => {
+  const buildSvg = (group, vb) => {
     const c = clone.cloneNode(true);
+    if (vb) c.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
     const g = c.querySelector("g");
     // set-piece sheets show the set only: no light fixtures or beams (battens/pipes stay)
     if (group) c.querySelectorAll("[data-fx]").forEach(n => n.setAttribute("display", "none"));
@@ -226,7 +227,8 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
     </tbody>
   </table>` : "";
 
-  const plotBlock = (group, keep) => `<div class="plotfit"${keep ? " data-keep" : ""}><div class="plot-frame">${buildSvg(group)}</div></div>`;
+  const aspectAttr = (vb) => vb ? ` data-aspect="${(vb.w / vb.h).toFixed(4)}"` : "";
+  const plotBlock = (group, keep, vb) => `<div class="plotfit"${keep ? " data-keep" : ""}${aspectAttr(vb)}><div class="plot-frame">${buildSvg(group, vb)}</div></div>`;
 
   // Sheet 1: whole design, unnumbered, with the full schedule
   const overviewHtml = `
@@ -242,10 +244,11 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
   const sections = [{ doc: "DESIGN PLOT", sub: "Stage & lighting", html: overviewHtml }];
 
   // ── extra plot pages: the same drawing with parts shown/hidden (the plan SVG tags fixtures, battens, set pieces, beams) ──
-  const variant = (mutate, keep = true) => {
+  const variant = (mutate, keep = true, vb = null) => {
     const c = clone.cloneNode(true);
+    if (vb) c.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
     mutate(c);
-    return `<div class="plotfit"${keep ? " data-keep" : ""}><div class="plot-frame">${new XMLSerializer().serializeToString(c)}</div></div>`;
+    return `<div class="plotfit"${keep ? " data-keep" : ""}${aspectAttr(vb)}><div class="plot-frame">${new XMLSerializer().serializeToString(c)}</div></div>`;
   };
   const hide = (c, sel, keep) => c.querySelectorAll(sel).forEach(n => { if (!keep || !keep(n)) n.setAttribute("display", "none"); });
   const fade = (c, sel) => c.querySelectorAll(sel).forEach(n => n.setAttribute("opacity", "0.3"));
@@ -263,27 +266,28 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
   </table>`;
   const noBattens = (c) => hide(c, "g[data-batten]:not([data-fx])");
 
-  if (plan.setOnly) sections.push({ doc: "NO FIXTURES", sub: "Set and pipes only", html: variant(c => hide(c, "[data-fx]"), false) });
+  if (plan.setOnly) sections.push({ doc: "NO FIXTURES", sub: "Set and pipes only", html: variant(c => hide(c, "[data-fx]"), false, fitBox(unionBounds([...setPieces.map(pieceBounds), ...elements.filter(e => e.type === "batten").map(battenBounds)]))) });
   if (plan.fixturesOnly) sections.push({ doc: "FIXTURES ONLY", sub: "No focus markings",
-    html: variant(c => { hide(c, "[data-set]"); hide(c, '[data-part="beam"],[data-part="aim"]'); }, false) });
+    html: variant(c => { hide(c, "[data-set]"); hide(c, '[data-part="beam"],[data-part="aim"]'); }, false,
+      fitBox(unionBounds([...elements.filter(e => e.category === "lighting" && e.type !== "hazer").map(f => fixtureBounds(f, elements, false)), ...elements.filter(e => e.type === "batten").map(battenBounds)]))) });
   plan.battens.forEach(({ batten: b, fixtures: fx }) => sections.push({
     doc: ("BATTEN — " + (b.label || "Batten")).toUpperCase(), sub: "Fixture focus",
     html: `${variant(c => {
       hide(c, "[data-fx]", n => n.getAttribute("data-batten") === b.id);
       hide(c, "g[data-batten]:not([data-fx])", n => n.getAttribute("data-batten") === b.id);
       fade(c, "[data-set]");
-    })}
+    }, true, fitBox(unionBounds([battenBounds(b), ...fx.map(f => fixtureBounds(f, elements, true))])))}
   <h2>${esc(b.label || "Batten")} &mdash; ${fx.length} fixture${fx.length !== 1 ? "s" : ""}${b.trim != null ? ` &middot; trim ${esc(fmtTrim(b.trim))}` : ""}</h2>
   ${focusTable(fx)}` }));
   if (plan.unhung.length) sections.push({ doc: "OFF-BATTEN FIXTURES", sub: "Fixture focus",
-    html: `${variant(c => { hide(c, "[data-fx]", n => plan.unhung.some(f => f.id === n.getAttribute("data-fx"))); noBattens(c); fade(c, "[data-set]"); })}
+    html: `${variant(c => { hide(c, "[data-fx]", n => plan.unhung.some(f => f.id === n.getAttribute("data-fx"))); noBattens(c); fade(c, "[data-set]"); }, true, fitBox(unionBounds(plan.unhung.map(f => fixtureBounds(f, elements, true)))))}
   <h2>Fixtures not on a batten &mdash; ${plan.unhung.length}</h2>
   ${focusTable(plan.unhung)}` });
 
   // One extra section per piece type: full plot, numbers only on that type, matching table
   if (opts.numberPieces) groups.forEach(gr => sections.push({
     doc: gr.label.toUpperCase() + " PLOT", sub: "Set piece numbering",
-    html: `${plotBlock(gr, true)}
+    html: `${plotBlock(gr, true, fitBox(unionBounds(gr.pieces.map(pieceBounds))))}
   <h2>${esc(gr.label)} &mdash; ${gr.pieces.length} piece${gr.pieces.length !== 1 ? "s" : ""}</h2>
   <table>
     ${tableHead}

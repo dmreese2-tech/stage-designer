@@ -69,6 +69,8 @@ const PAGINATE = `
           document.body.appendChild(m); var rest = m.offsetHeight + 8; document.body.removeChild(m);
           h = Math.max(rem * 0.45, rem - rest);
         }
+        var ar = parseFloat(node.getAttribute("data-aspect"));   // a cropped plot: no taller than its own shape needs at full width
+        if (ar > 0) h = Math.min(h, body.clientWidth / ar);
         node.style.height = Math.max(120, h) + "px"; body.appendChild(node);
         force = !keep; pendingH2 = null; return;
       }
@@ -124,7 +126,7 @@ export function buildPrintDoc({ title, sections, projectInfo = {}, stageW, stage
 <style>
   @page { size: ${f(dims.w)}in ${f(dims.h)}in; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: #777; }
+  html, body { background: #777; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10pt; color: #111; padding: 16px 0; }
   .sheet { width: ${f(dims.w)}in; height: ${f(dims.h - 0.02)}in; margin: 0 auto 16px; padding: 0.35in 0.4in 0.3in; background: #fff;
            display: flex; flex-direction: column; overflow: hidden; break-after: page; page-break-after: always; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
