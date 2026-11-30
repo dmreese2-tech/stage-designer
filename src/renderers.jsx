@@ -1,7 +1,7 @@
 import { GRID, COLORS } from "./constants.js";
 // renderers.jsx — SVG drawing of fixtures, set pieces, battens and labels on the plot.
 // ── SVG Fixture renderer ──────────────────────────────────────────────────────
-export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, beam=null, selected, gelHex }) {
+export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, beam=null, showBeam=true, selected, gelHex }) {
   const hw = def.w/2, hh = def.h/2;
   const stroke = selected ? COLORS.selected : focused ? "#88ffaa" : "#222";
   const sw = selected ? 2.5 : 1.5;
@@ -38,7 +38,7 @@ export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, beam=n
   return (
     <g transform={`translate(${x},${y})`}>
       {beam && (
-        <g data-part="beam" transform={`rotate(${-beam.panDeg})`} pointerEvents="none">
+        <g data-part="beam" display={showBeam ? undefined : "none"} transform={`rotate(${-beam.panDeg})`} pointerEvents="none">
           <polygon points={`0,0 ${-r},${run} ${r},${run}`} fill={beamColor} fillOpacity={0.12} stroke={beamColor} strokeWidth={1} strokeDasharray="4,3" opacity={0.6}/>
           <ellipse cx={0} cy={run} rx={r} ry={Math.max(rEnd, 0.5)} fill={beamColor} fillOpacity={0.18} stroke={beamColor} strokeWidth={1} opacity={0.7}/>
         </g>)}

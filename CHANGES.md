@@ -3,6 +3,10 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Show Beam toggle works again on the plan
+- A fixture's beam markings (cone and lit ellipse) on the plan now follow its Show Beam On/Off setting again. The small aim pointer on the symbol still shows when a fixture is aimed.
+- The per-batten and off-batten Plot PDF pages always show beams, since they are the focus pages; the overview plot follows the toggles.
+
 ## Plot PDF pages zoom to what they show
 - The no-fixtures, fixtures-only, per-batten, off-batten and set-piece plot pages are now cropped to the items they are about instead of the whole room: a batten page frames the batten's full width plus where its beams land, a set-piece sheet frames those pieces, and so on. The overview plot still shows the whole room.
 - A cropped plot is sized to its own shape, so the table below it gets the rest of the page. Dark plot backgrounds now print without needing the browser's background-graphics option.
