@@ -1143,7 +1143,7 @@ export default function StageDesigner() {
         <View3D elements={elements} shop={shop} venue={venue} stageW={stageW} stageH={stageH} projectInfo={projectInfo} onClose={()=>setShow3D(false)}/>
       </Suspense>}
       {showNotes && <NotesModal elements={elements} setElements={setElements} onPick={(id)=>{ setSelected(id); setSidebarTab("props"); setShowNotes(false); }} onClose={()=>setShowNotes(false)}/>}
-      {showLighting && <LightingModal stageW={stageW} stageH={stageH} elements={elements} setElements={setElements} projectInfo={projectInfo} onClose={()=>setShowLighting(false)}/>}
+      {showLighting && <LightingModal stageW={stageW} stageH={stageH} venue={venue} elements={elements} setElements={setElements} projectInfo={projectInfo} onClose={()=>setShowLighting(false)}/>}
         </div>}
         {vp === "desktop" && (
           <div role="toolbar" aria-label="Tools" style={{ width:68, flexShrink:0, background:COLORS.raised, borderRight:`1px solid ${COLORS.border}`, display:"flex", flexDirection:"column", alignItems:"center", gap:4, padding:"8px 0" }}>
