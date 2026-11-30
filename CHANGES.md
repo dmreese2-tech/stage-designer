@@ -3,6 +3,10 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Plot PDF pages zoom to what they show
+- The no-fixtures, fixtures-only, per-batten, off-batten and set-piece plot pages are now cropped to the items they are about instead of the whole room: a batten page frames the batten's full width plus where its beams land, a set-piece sheet frames those pieces, and so on. The overview plot still shows the whole room.
+- A cropped plot is sized to its own shape, so the table below it gets the rest of the page. Dark plot backgrounds now print without needing the browser's background-graphics option.
+
 ## Set-piece plots no longer show light fixtures
 - The numbered plot sheets for each set-piece type (platforms, flats, furniture, soft goods and so on) now draw the set without fixtures or beams, so the numbers are easy to read. Battens and pipes stay.
 
