@@ -3,6 +3,13 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Rotate 45° and an adjustable grid
+- **Rotate:** ⟲ / ⟳ 45° buttons in Properties, in the group panel and in the status bar, plus `Q` / `E` shortcuts. Each piece turns about its own centre. Walls, battens, text labels and pins are skipped.
+- **Place at angle:** a setting at the top of the Add to plot list; new pieces drop in already turned.
+- **Grid spacing:** Auto (default), 5 ft, 1 ft, 6 in, 3 in or 1 in. Auto picks the finest spacing that keeps lines about 20 px apart at the current zoom, so the grid gets finer as you zoom in. Ruler labels follow the grid (every 1 ft or 2 ft at 3 in, and so on) and keep a readable size.
+- **Zoom** now goes to 1600% (was 400%).
+- **Snap** gains 3 in and "Follow grid", which snaps to whatever spacing the grid is showing.
+
 ## Practicals and CueControl export
 - New set items: table lamp, floor lamp and wall sconce practicals.
 - Build: a "Practical lamp" template gives a parts list (lamp, bulb, cord, plug, inline dimmer or switch) with bulb watts, cord length, channel and control per piece. Shop Standards has a Practical lamps section and a new item to confirm.

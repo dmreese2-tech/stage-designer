@@ -91,7 +91,7 @@ export function elBounds(el) {
 }
 
 // ── Panel shown while several elements are selected ───────────────────────
-export function GroupPanel({ ids, elements, onCopy, onDuplicate, onDelete, onClear, moveZ, onAlign, onDistribute }) {
+export function GroupPanel({ onRotate, ids, elements, onCopy, onDuplicate, onDelete, onClear, moveZ, onAlign, onDistribute }) {
   const picked = elements.filter(e => ids.includes(e.id));
   const counts = {};
   picked.forEach(e => {
@@ -118,6 +118,14 @@ export function GroupPanel({ ids, elements, onCopy, onDuplicate, onDelete, onCle
         <button onClick={onCopy} style={{ ...btn, flex:1 }}>⎘ Copy</button>
         <button onClick={onDuplicate} style={{ ...btn, flex:1 }}>⧉ Duplicate</button>
       </div>
+      {onRotate && (
+        <div style={{ marginTop:10 }}>
+          <div style={{ fontSize:9, color:COLORS.textDim, marginBottom:3 }}>ROTATE  ( Q E )</div>
+          <div style={{ display:"flex", gap:4 }}>
+            <button onClick={()=>onRotate(-45)} style={{ ...btn, flex:1, padding:"5px 0", fontSize:11 }}>⟲ 45°</button>
+            <button onClick={()=>onRotate(45)} style={{ ...btn, flex:1, padding:"5px 0", fontSize:11 }}>⟳ 45°</button>
+          </div>
+        </div>)}
       <div style={{ marginTop:10 }}>
         <div style={{ fontSize:9, color:COLORS.textDim, marginBottom:3 }}>ARRANGE  ( ] [ )</div>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:4 }}>
@@ -149,7 +157,7 @@ export function GroupPanel({ ids, elements, onCopy, onDuplicate, onDelete, onCle
 }
 
 // ── Properties panel content ──────────────────────────────────────────────
-export function PropsPanel({ allEls, selEl, updateEl, battens, setElements, setSelected, selected, copySelected, pasteClipboard, duplicateSelected, hasClipboard, moveZ }) {
+export function PropsPanel({ onRotate, allEls, selEl, updateEl, battens, setElements, setSelected, selected, copySelected, pasteClipboard, duplicateSelected, hasClipboard, moveZ }) {
     if (!selEl) return (
       <div style={{ padding:16, fontSize:11, color:COLORS.textDim, textAlign:"center", marginTop:20 }}>
         Select an element to edit its properties
@@ -202,6 +210,11 @@ export function PropsPanel({ allEls, selEl, updateEl, battens, setElements, setS
           </div>
         ))}
 
+        {onRotate && !isBatten && !isText && selEl.x1 === undefined && (
+          <div style={{ display:"flex", gap:6, marginBottom:8 }}>
+            <button title="Rotate −45° (Q)" onClick={()=>onRotate(-45)} style={{ flex:1, background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"6px 0", cursor:"pointer", fontSize:11, fontFamily:"inherit" }}>⟲ 45° left</button>
+            <button title="Rotate +45° (E)" onClick={()=>onRotate(45)} style={{ flex:1, background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"6px 0", cursor:"pointer", fontSize:11, fontFamily:"inherit" }}>⟳ 45° right</button>
+          </div>)}
         {isLight && (() => { const bi = beamInfo(selEl, allEls || []); return (
           <div style={{ fontSize:10, color:COLORS.textDim, marginBottom:8, lineHeight:1.5, background:COLORS.bg, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"5px 7px" }}>
             Hang height {bi.height.toFixed(1)} ft · throw {bi.throwFt.toFixed(1)} ft{bi.angle ? ` · beam ≈ ${bi.dia.toFixed(1)} ft wide` : ""}{bi.aimed ? "" : " (no aim point set, assuming straight down)"}

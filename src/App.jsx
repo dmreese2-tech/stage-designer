@@ -6,7 +6,7 @@ import logoHorizontal from "./assets/logos/stage-designer-lockup-on-dark.svg";
 import logoMark from "./assets/logos/stage-designer-mark-on-dark.svg";
 import { Icon, useViewport, MenuButton, Sheet, AskText, ctl, ghost, primary } from "./layout.jsx";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, BATTEN_DEFS, SET_DEFS, TOOLS, LAYERS, VENUE_CONFIGS, DEFAULT_VENUE, FONT_UI, FONT_DISPLAY, FONT_MONO } from "./constants.js";
-import { parseFtIn } from "./units.js";
+import { parseFtIn, fmtFtIn } from "./units.js";
 import { FixtureSVG, SetPieceSVG, BattenSVG, TextLabelSVG, PinSVG } from "./renderers.jsx";
 import { generateInstrumentSchedulePDF, generateDesignPDF } from "./pdf.js";
 import { Btn } from "./ui.jsx";
@@ -22,6 +22,11 @@ import { zlibSync, unzlibSync, strToU8, strFromU8 } from "fflate";
 const View3D = lazy(() => import("./View3D.jsx"));   // three.js loads only when the 3D view is opened
 
 // ── Stage Designer — main app. Supporting pieces live in the sibling modules imported above. ──
+const MAX_ZOOM = 16;                       // deep enough to see a 1 in grid
+const GRID_STEPS_IN = [1, 3, 6, 12, 60];   // grid spacings in inches: 1 in, 3 in, 6 in, 1 ft, 5 ft
+const gridName = (inch) => inch === 60 ? "5 ft" : inch === 12 ? "1 ft" : `${inch} in`;
+// "auto" picks the finest spacing that keeps lines at least ~20px apart at the current zoom
+const effGridIn = (mode, zoom) => { if (mode !== "auto") return mode; return GRID_STEPS_IN.find(s => s / 12 * GRID * zoom >= 20) || 60; };
 let SNAP = GRID;   // current snap step in px (set from the Snap control); 0 = off
 const snap = (v) => (SNAP > 0 ? Math.round(v / SNAP) * SNAP : v);
 let _id = 1;
@@ -123,8 +128,11 @@ export default function StageDesigner() {
   const [showVenuePicker, setShowVenuePicker] = useState(!_auto);   // a brand-new plan asks which venue it is for
   const [projectInfo, setProjectInfo] = useState(_auto?.projectInfo ?? { title:"", venue:"Apron with Upstage Cove", designer:"", director:"", revision:"1" });
   const [venue, setVenue] = useState(_auto?.venue ?? { ...DEFAULT_VENUE });
-  const [snapStep, setSnapStep] = useState(() => { const v = +localStorage.getItem("sd_snap"); return [0, GRID, GRID/2, GRID/12].includes(v) && localStorage.getItem("sd_snap") !== null ? v : GRID; });
-  SNAP = snapStep;
+  const [snapStep, setSnapStep] = useState(() => { const v = +localStorage.getItem("sd_snap"); return [0, -1, GRID, GRID/2, GRID/4, GRID/12].includes(v) && localStorage.getItem("sd_snap") !== null ? v : GRID; });
+  const [gridMode, setGridMode] = useState(() => { try { const v = localStorage.getItem("sd_grid"); return v === null || v === "auto" ? "auto" : GRID_STEPS_IN.includes(+v) ? +v : "auto"; } catch { return "auto"; } });
+  const [placeRot, setPlaceRot] = useState(0);          // angle new pieces are placed at
+  const gridIn = effGridIn(gridMode, zoom);
+  SNAP = snapStep === -1 ? gridIn * GRID / 12 : snapStep;   // -1 = snap follows the grid
   const [layerLocked, setLayerLocked] = useState(_auto?.layerLocked ?? {});
   const [scenes, setScenes] = useState(_auto?.scenes ?? []);                    // one layout per scene; only Moving pieces differ
   const [activeSceneId, setActiveSceneId] = useState(_auto?.activeSceneId ?? _auto?.scenes?.[0]?.id ?? null);
@@ -173,6 +181,7 @@ export default function StageDesigner() {
     return () => clearTimeout(t);
   }, [elements, projectInfo, stageW, stageH, venue, layerLocked, underlay, sharedMode, scenes, activeSceneId]);
   useEffect(() => { try { localStorage.setItem("sd_snap", String(snapStep)); } catch {} }, [snapStep]);
+  useEffect(() => { try { localStorage.setItem("sd_grid", String(gridMode)); } catch {} }, [gridMode]);
 
   const newProject = () => {
     if (!window.confirm("Start a new project? The current plan will be cleared. Export JSON first if you want to keep it.")) return;
@@ -204,7 +213,7 @@ export default function StageDesigner() {
       id: uid(), type: defObj.base || type, category,
       layer: category === "lighting" ? "lighting" : (defObj.layer || activeLayer),
       x: snap(cx), y: snap(cy),
-      rotation: 0, color: defObj.color,
+      rotation: placeRot, color: defObj.color,
       label: defObj.label,
       channel: category === "lighting"
         ? Math.max(0, ...elements.filter(e=>e.category==="lighting").map(e=>e.channel||0))+1
@@ -219,7 +228,7 @@ export default function StageDesigner() {
     setSelected(el.id);
     setTool("select");
     if (sidebarTab !== "props") setSidebarTab("props");
-  }, [activeLayer, elements, sidebarTab]);
+  }, [activeLayer, elements, sidebarTab, placeRot]);
 
   // ── place batten (pick-and-place, same pattern as set/lighting elements) ───
   const placeBatten = useCallback((cx, cy) => {
@@ -424,7 +433,7 @@ export default function StageDesigner() {
 
   const onWheel = useCallback((e) => {
     e.preventDefault();
-    setZoom(z => Math.min(4, Math.max(0.15, z * (e.deltaY < 0 ? 1.12 : 0.9))));
+    setZoom(z => Math.min(MAX_ZOOM, Math.max(0.15, z * (e.deltaY < 0 ? 1.12 : 0.9))));
   }, []);
 
   useEffect(() => {
@@ -451,7 +460,7 @@ export default function StageDesigner() {
     };
     const move = (ev) => {
       if (!g || ev.touches.length !== 2) return;
-      const p = pts(ev), z = Math.min(4, Math.max(0.15, g.z0 * p.d / g.d));
+      const p = pts(ev), z = Math.min(MAX_ZOOM, Math.max(0.15, g.z0 * p.d / g.d));
       setZoom(z); setPan({ x: p.mx - g.wx * z, y: p.my - g.wy * z });
       ev.preventDefault();
     };
@@ -591,6 +600,11 @@ export default function StageDesigner() {
   }, [elements, selIds, cloneMany, setGroup, sidebarTab]);
 
 
+  // rotate the selection in 45° steps, each piece about its own centre (walls and battens have no rotation)
+  const rotateSel = useCallback((d) => setElements(prev => prev.map(el =>
+    selIds.includes(el.id) && el.x1 === undefined && !layerLocked[el.layer] && !["textlabel","pin"].includes(el.type)
+      ? { ...el, rotation: (((el.rotation || 0) + d) % 360 + 360) % 360 } : el)), [selIds, layerLocked, setElements]);
+
   // ── keyboard shortcuts ────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (e) => {
@@ -623,6 +637,8 @@ export default function StageDesigner() {
         if (e.key === "p") setTool("pan");
         if (e.key === "l") setTool("label");
         if (e.key === "c") setTool("pin");
+        if (hasSel && e.key.toLowerCase() === "q") rotateSel(-45);
+        if (hasSel && e.key.toLowerCase() === "e") rotateSel(45);
       }
       if (hasSel && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)) {
         const d = e.shiftKey ? GRID : GRID/4;
@@ -639,7 +655,7 @@ export default function StageDesigner() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selIds, elements, layerVis, layerLocked, setGroup, setSelected, clipboard, copySelected, pasteClipboard, duplicateSelected, moveZ, undo, redo]);
+  }, [selIds, elements, layerVis, layerLocked, setGroup, setSelected, clipboard, copySelected, pasteClipboard, duplicateSelected, moveZ, undo, redo, rotateSel]);
 
   // ── JSON export / import ──────────────────────────────────────────────────
   const exportJSON = () => {
@@ -698,23 +714,25 @@ export default function StageDesigner() {
   // ── grid ──────────────────────────────────────────────────────────────────
   const gridLines = [];
   if (showGrid) {
-    for (let gx=0; gx<=stageW; gx++) gridLines.push(
-      <line key={`gx${gx}`} x1={gx*GRID} y1={0} x2={gx*GRID} y2={SH} stroke={COLORS.grid} strokeWidth={gx%5===0?1:0.5} opacity={gx%5===0?0.55:0.3}/>
-    );
-    for (let gy=0; gy<=stageH; gy++) gridLines.push(
-      <line key={`gy${gy}`} x1={0} y1={gy*GRID} x2={SW} y2={gy*GRID} stroke={COLORS.grid} strokeWidth={gy%5===0?1:0.5} opacity={gy%5===0?0.55:0.3}/>
-    );
+    const sty = (p) => p % 60 === 0 ? [1, 0.55] : (gridIn < 12 && p % 12 === 0) ? [0.75, 0.4] : [0.5, 0.3];
+    for (let n = 0, p = 0; p <= stageW * 12 + 1e-6; n++, p = n * gridIn) { const [w, o] = sty(p), x = p * GRID / 12;
+      gridLines.push(<line key={`gx${n}`} x1={x} y1={0} x2={x} y2={SH} stroke={COLORS.grid} strokeWidth={w} opacity={o}/>); }
+    for (let n = 0, p = 0; p <= stageH * 12 + 1e-6; n++, p = n * gridIn) { const [w, o] = sty(p), y = p * GRID / 12;
+      gridLines.push(<line key={`gy${n}`} x1={0} y1={y} x2={SW} y2={y} stroke={COLORS.grid} strokeWidth={w} opacity={o}/>); }
   }
   const measureLabels = [];
   if (showMeasure) {
-    for (let gx=0; gx<=stageW; gx+=5) measureLabels.push(
-      <text key={`mx${gx}`} x={gx*GRID} y={-8} fill={COLORS.textDim} fontSize={10} textAnchor="middle">{gx}'</text>
+    // label every 1 in / 3 in / 6 in / 1 ft / 2 ft / 5 ft, whichever keeps labels ~56px apart
+    const labelIn = [1, 3, 6, 12, 24, 60].find(c => c >= gridIn && c / 12 * GRID * zoom >= 56) || 60;
+    const fs = Math.min(10, 20 / zoom), k = Math.min(1, 2 / zoom);
+    const txt = (p) => p % 12 === 0 ? `${p / 12}'` : fmtFtIn(p / 12);
+    for (let n = 0, p = 0; p <= stageW * 12 + 1e-6; n++, p = n * labelIn) measureLabels.push(
+      <text key={`mx${n}`} x={p * GRID / 12} y={-8 * k} fill={COLORS.textDim} fontSize={fs} textAnchor="middle">{txt(p)}</text>
     );
-    for (let gy=0; gy<=stageH; gy+=5) measureLabels.push(
-      <text key={`my${gy}`} x={-14} y={gy*GRID+4} fill={COLORS.textDim} fontSize={10} textAnchor="end">{gy}'</text>
+    for (let n = 0, p = 0; p <= stageH * 12 + 1e-6; n++, p = n * labelIn) measureLabels.push(
+      <text key={`my${n}`} x={-14 * k} y={p * GRID / 12 + 4 * k} fill={COLORS.textDim} fontSize={fs} textAnchor="end">{txt(p)}</text>
     );
   }
-
   // ── render element ────────────────────────────────────────────────────────
   const renderEl = (el) => {
     if (!layerVis[el.layer]) return null;
@@ -829,6 +847,14 @@ export default function StageDesigner() {
                   </select>
                 </div>
               )}
+              {activeCat !== "batten" && (
+                <div style={{ marginBottom:8 }}>
+                  <div style={{ fontSize:9, color:COLORS.textDim, marginBottom:3 }}>PLACE AT ANGLE</div>
+                  <select aria-label="Place at angle" value={placeRot} onChange={e=>setPlaceRot(+e.target.value)}
+                    style={{ width:"100%", background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"3px 6px", fontSize:10, fontFamily:"inherit" }}>
+                    {[0,45,90,135,180,225,270,315].map(a=><option key={a} value={a}>{a}°</option>)}
+                  </select>
+                </div>)}
               <div style={{ fontSize:9, color:COLORS.textDim, marginBottom:4 }}>CLICK OR DRAG TO PLACE</div>
               {Object.entries(activeCat==="set"?SET_DEFS:activeCat==="lighting"?FIXTURE_DEFS:BATTEN_DEFS).map(([key,def])=>(
                 <div key={key} draggable
@@ -892,11 +918,11 @@ export default function StageDesigner() {
   );
   const propsUI = (<>
 {multiSel.length > 1 && (
-            <GroupPanel ids={multiSel} elements={elements} moveZ={moveZ}
+            <GroupPanel ids={multiSel} elements={elements} moveZ={moveZ} onRotate={rotateSel}
               onCopy={copySelected} onDuplicate={duplicateSelected} onClear={()=>setSelected(null)}
               onAlign={alignSel} onDistribute={distributeSel} onDelete={()=>{ setElements(prev=>prev.filter(x=>!multiSel.includes(x.id))); setSelected(null); }}/>
           )}
-          {multiSel.length <= 1 && <PropsPanel allEls={elements} selEl={selEl} updateEl={updateEl} battens={battens} setElements={setElements} setSelected={setSelected} selected={selected} copySelected={copySelected} pasteClipboard={pasteClipboard} duplicateSelected={duplicateSelected} hasClipboard={!!clipboard} moveZ={moveZ}/>}
+          {multiSel.length <= 1 && <PropsPanel allEls={elements} selEl={selEl} updateEl={updateEl} battens={battens} setElements={setElements} setSelected={setSelected} selected={selected} copySelected={copySelected} pasteClipboard={pasteClipboard} duplicateSelected={duplicateSelected} hasClipboard={!!clipboard} moveZ={moveZ} onRotate={rotateSel}/>}
   </>);
   const channelsUI = lightingEls.length === 0 && battens.length === 0
     ? <div style={{ padding:16, fontSize:13, color:COLORS.textDim }}>No fixtures or battens yet. Add lighting from Add to plot.</div>
@@ -985,7 +1011,7 @@ export default function StageDesigner() {
     setZoom(1); setPan({ x: 80 + (venue.stageOffX||0)*GRID, y: 60 + (venue.stageOffY||0)*GRID });
   };
   useEffect(() => { if (vp !== "desktop") { const t = setTimeout(resetView, 60); return () => clearTimeout(t); } }, [vp]);
-  const zoomBy = (f) => setZoom(z => Math.min(4, Math.max(0.15, z * f)));
+  const zoomBy = (f) => setZoom(z => Math.min(MAX_ZOOM, Math.max(0.15, z * f)));
   const inWorkspace = showBuild || show3D || showNotes || showLighting || showScenes;
   const closeAll = () => { setShowBuild(false); setShow3D(false); setShowNotes(false); setShowLighting(false); setShowScenes(false); };
   const workspaces = [
@@ -996,8 +1022,12 @@ export default function StageDesigner() {
     { id:"build", label:"Build", icon:"build", on:showBuild, go:()=>{ closeAll(); setShowBuild(true); } },
     { id:"notes", label:openPins?`Notes (${openPins})`:"Notes", icon:"notes", on:showNotes, go:()=>{ closeAll(); setShowNotes(true); } },
   ];
-  const snapLabel = snapStep === GRID ? "1 ft" : snapStep === GRID/2 ? "6 in" : snapStep === GRID/12 ? "1 in" : "Off";
-  const cycleSnap = () => setSnapStep(snapStep === GRID ? GRID/2 : snapStep === GRID/2 ? GRID/12 : snapStep === GRID/12 ? 0 : GRID);
+  const snapLabel = snapStep === -1 ? "Grid" : snapStep === GRID ? "1 ft" : snapStep === GRID/2 ? "6 in" : snapStep === GRID/4 ? "3 in" : snapStep === GRID/12 ? "1 in" : "Off";
+  const SNAP_CYCLE = [GRID, GRID/2, GRID/4, GRID/12, -1, 0];
+  const cycleSnap = () => setSnapStep(SNAP_CYCLE[(SNAP_CYCLE.indexOf(snapStep) + 1) % SNAP_CYCLE.length]);
+  const GRID_CYCLE = ["auto", ...GRID_STEPS_IN];
+  const cycleGrid = () => setGridMode(GRID_CYCLE[(GRID_CYCLE.indexOf(gridMode) + 1) % GRID_CYCLE.length]);
+  const gridLabel = gridMode === "auto" ? `Auto · ${gridName(gridIn)}` : gridName(gridMode);
   const exportItems = [
     { label:"Plot PDF", onClick:()=>generateDesignPDF(svgRef.current,elements,stageW,stageH,venue,projectInfo,{numberPieces}) },
     { label:"Schedule PDF", onClick:()=>generateInstrumentSchedulePDF(elements,stageW,stageH,projectInfo) },
@@ -1017,6 +1047,7 @@ export default function StageDesigner() {
     ...(vp === "phone" ? [
       { label:"Grid", checked:showGrid, onClick:()=>setShowGrid(g=>!g) },
       { label:"Scale", checked:showMeasure, onClick:()=>setShowMeasure(m=>!m) },
+      { label:"Grid size", hint:gridLabel, onClick:cycleGrid },
       { label:"Snap", hint:snapLabel, onClick:cycleSnap },
       { sep:true } ] : []),
     ...(vp !== "desktop" ? [ ...exportItems, { sep:true } ] : []),
@@ -1403,7 +1434,7 @@ export default function StageDesigner() {
           {/* shortcuts popover (desktop) */}
           {vp === "desktop" && showKeys && (
             <div role="dialog" aria-label="Keyboard shortcuts" style={{ position:"absolute", right:16, bottom:76, zIndex:35, width:300, background:COLORS.panel, border:`1px solid ${COLORS.borderStrong}`, borderRadius:8, padding:12, fontSize:13, lineHeight:1.8, color:COLORS.text }}>
-              {[["S","Select"],["W","Draw wall"],["B","Batten"],["D","Delete tool"],["P","Pan"],["L","Text label"],["C","Comment pin"],["Shift+click","Add to selection"],["Ctrl/Cmd+A","Select all"],["Ctrl/Cmd+C / V / D","Copy, paste, duplicate"],["Del","Remove"],["Arrows","Nudge"],["[ ]","Send back / forward"],["Scroll","Zoom"]].map(([k,v])=>(
+              {[["S","Select"],["W","Draw wall"],["B","Batten"],["D","Delete tool"],["P","Pan"],["L","Text label"],["C","Comment pin"],["Shift+click","Add to selection"],["Ctrl/Cmd+A","Select all"],["Ctrl/Cmd+C / V / D","Copy, paste, duplicate"],["Del","Remove"],["Arrows","Nudge"],["[ ]","Send back / forward"],["Q / E","Rotate −45° / +45°"],["Scroll","Zoom"]].map(([k,v])=>(
                 <div key={k} style={{ display:"flex", justifyContent:"space-between", gap:12 }}><span style={{ fontFamily:FONT_MONO, fontSize:12, color:COLORS.accent }}>{k}</span><span>{v}</span></div>))}
             </div>)}
           {/* sheets: tablet and phone */}
@@ -1445,10 +1476,16 @@ export default function StageDesigner() {
         <div style={{ flexShrink:0, display:"flex", alignItems:"center", gap:16, padding:"0 12px", minHeight:32, background:COLORS.raised, borderTop:`1px solid ${COLORS.border}`, fontSize:12, color:COLORS.textDim }}>
           <label style={{ display:"flex", alignItems:"center", gap:6 }}>Snap
             <select value={snapStep} onChange={e=>setSnapStep(+e.target.value)} style={{ background:COLORS.panel, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"2px 6px", fontFamily:FONT_MONO, fontSize:12 }}>
-              <option value={GRID}>1 ft</option><option value={GRID/2}>6 in</option><option value={GRID/12}>1 in</option><option value={0}>Off</option>
+              <option value={GRID}>1 ft</option><option value={GRID/2}>6 in</option><option value={GRID/4}>3 in</option><option value={GRID/12}>1 in</option><option value={-1}>Follow grid</option><option value={0}>Off</option>
+            </select></label>
+          <label style={{ display:"flex", alignItems:"center", gap:6 }}>Spacing
+            <select aria-label="Grid spacing" value={gridMode} onChange={e=>setGridMode(e.target.value === "auto" ? "auto" : +e.target.value)} style={{ background:COLORS.panel, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"2px 6px", fontFamily:FONT_MONO, fontSize:12 }}>
+              <option value="auto">{`Auto · ${gridName(gridIn)}`}</option>{GRID_STEPS_IN.slice().reverse().map(v=><option key={v} value={v}>{gridName(v)}</option>)}
             </select></label>
           <button aria-pressed={showGrid} onClick={()=>setShowGrid(g=>!g)} style={ctl(showGrid,{height:26,padding:"0 10px",fontSize:12})}>Grid</button>
           <button aria-pressed={showMeasure} onClick={()=>setShowMeasure(m=>!m)} style={ctl(showMeasure,{height:26,padding:"0 10px",fontSize:12})}>Scale</button>
+          <button aria-label="Rotate 45 degrees left" title="Rotate −45° (Q)" disabled={!selIds.length} onClick={()=>rotateSel(-45)} style={ctl(false,{height:26,padding:"0 10px",fontSize:12,opacity:selIds.length?1:0.4})}>⟲ 45°</button>
+          <button aria-label="Rotate 45 degrees right" title="Rotate +45° (E)" disabled={!selIds.length} onClick={()=>rotateSel(45)} style={ctl(false,{height:26,padding:"0 10px",fontSize:12,opacity:selIds.length?1:0.4})}>⟳ 45°</button>
           <span style={{ flex:1 }}/>
           <span style={{ fontFamily:FONT_MONO }}>{stageW}' × {stageH}' stage</span>
           <span style={{ fontFamily:FONT_MONO }}>{Math.round(zoom*100)}%</span>
