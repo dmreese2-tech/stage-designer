@@ -3,6 +3,8 @@
 import { COLORS, FONT_UI, FONT_DISPLAY } from "./constants.js";
 import { useMemo, useState } from "react";
 import { buildAll, planAll, cutListCSV, ftIn, templateOptions, TEMPLATE_LABELS, LUMBER, DEFAULT_SHOP, CHECK_ITEMS, unconfirmed, saveShop, BUILD_STAGES, stageProgress } from "./construction.js";
+import LOGO_SVG from "./printLogo.js";
+import { openPrintDoc } from "./printDoc.js";
 import { svgPiece, svgSheetLayout, boardBarHTML, printHTML, svgIso, stepFigures } from "./constructionDraw.js";
 import { sheetsDXF, partsDXF } from "./constructionDXF.js";
 import { WsFrame, useViewport } from "./layout.jsx";
@@ -377,7 +379,7 @@ export default function ConstructionModal({ elements, setElements, shop, setShop
     const next = { ...e, construction: { ...(e.construction || {}), ...patch } };
     return next;
   }));
-  const doPrint = () => { const w = window.open("", "_blank"); if (w) { w.document.write(printHTML(result, plan, shop, projectInfo)); w.document.close(); } };
+  const doPrint = () => openPrintDoc(printHTML(result, plan, shop, { ...projectInfo, logo: LOGO_SVG }));
   const tabs = [["pieces", `Pieces (${result.pieces.length})`], ["cuts", "Cut List"], ["buy", "Buy List"], ["status", "Build Status"], ["shop", unconfirmed(shop) ? `Shop Standards (${unconfirmed(shop)} to check)` : "Shop Standards"]];
   const name = projectInfo?.title || "cut-list";
   return (

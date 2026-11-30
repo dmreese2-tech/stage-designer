@@ -3,6 +3,10 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Magic sheet, construction printouts and shift list use the same print engine
+- The magic sheet, every construction sheet (drawings, build steps, cut list, buy list, build status) and the scene shift list now print on the paper chosen in Export > Page setup, with the same header and footer and Page X of Y on every page.
+- Tables and build-step cards break cleanly between pages; build steps pack three across on landscape paper.
+
 ## Plot PDF: no-fixtures, fixtures-only and per-batten focus pages
 - After the design plot, the Plot PDF now adds: a page with the set and pipes but no fixtures; a page with just the fixtures and battens and no beams or aim markers; and one page per batten (downstage first) showing only that batten's fixtures with their beams and aim pointers, with the set faded for reference, plus a focus table (channel, fixture, gel, position, aim, tilt, pan, notes).
 - Fixtures that are not on a batten get their own page. Set-piece numbering pages follow.

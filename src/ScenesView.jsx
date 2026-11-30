@@ -2,6 +2,8 @@
 import { useState, useMemo } from "react";
 import { COLORS, FONT_UI, FONT_DISPLAY } from "./constants.js";
 import { WsFrame, ghost, primary, ctl } from "./layout.jsx";
+import LOGO_SVG from "./printLogo.js";
+import { buildPrintDoc, openPrintDoc, getPrintSettings } from "./printDoc.js";
 import { computeShifts, shiftCSV, cueControlCSV, sceneTitle, canMove, isMoving } from "./scenes.js";
 
 const lab = { fontSize: 11, color: COLORS.textDim, marginBottom: 4 };
@@ -55,12 +57,10 @@ export default function ScenesView({ scenes, activeId, elements, setElements, st
   };
   const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const print = () => {
-    const w = window.open("", "_blank"); if (!w) return;
-    const body = shifts.map((sh) => `<h3>${esc(sceneTitle(sh.from))} &rarr; ${esc(sceneTitle(sh.to))}${sh.to.cue ? " &middot; Cue " + esc(sh.to.cue) : ""}</h3>` +
-      (sh.to.crew ? `<p><b>Crew:</b> ${esc(sh.to.crew)}</p>` : "") + (sh.to.notes ? `<p>${esc(sh.to.notes)}</p>` : "") +
-      (sh.rows.length ? `<table><tr><th>Item</th><th>Action</th><th>From</th><th>To</th></tr>${sh.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.action}</td><td>${esc(r.from)}</td><td>${esc(r.to)}</td></tr>`).join("")}</table>` : "<p><i>No moving pieces change.</i></p>")).join("");
-    w.document.write(`<html><head><title>Shift list</title><style>body{font-family:sans-serif;margin:16px}table{border-collapse:collapse;width:100%;margin-bottom:12px}td,th{border:1px solid #999;padding:4px 8px;text-align:left;font-size:13px}h3{margin:16px 0 4px}@page{margin:12mm}</style></head><body><h2>${esc(projectInfo?.title || "Untitled")} — Shift list</h2>${body}</body></html>`);
-    w.document.close(); setTimeout(() => w.print(), 300);
+    const html = shifts.map((sh) => `<h2>${esc(sceneTitle(sh.from))} &rarr; ${esc(sceneTitle(sh.to))}${sh.to.cue ? " &middot; Cue " + esc(sh.to.cue) : ""}</h2>` +
+      (sh.to.crew ? `<p style="margin-bottom:4px"><b>Crew:</b> ${esc(sh.to.crew)}</p>` : "") + (sh.to.notes ? `<p style="margin-bottom:4px">${esc(sh.to.notes)}</p>` : "") +
+      (sh.rows.length ? `<table><thead><tr><th>Item</th><th>Action</th><th>From</th><th>To</th></tr></thead><tbody>${sh.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.action}</td><td>${esc(r.from)}</td><td>${esc(r.to)}</td></tr>`).join("")}</tbody></table>` : "<p><i>No moving pieces change.</i></p>")).join("");
+    openPrintDoc(buildPrintDoc({ title: "Shift list", sections: [{ doc: "SHIFT LIST", sub: "Scene changes", html: html || "<p><i>No shifts yet.</i></p>" }], projectInfo, stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings() }));
   };
   const acts = [];
   scenes.forEach((s, i) => { let g = acts.find((a) => a.act === s.act); if (!g) { g = { act: s.act, items: [] }; acts.push(g); } g.items.push({ s, i }); });

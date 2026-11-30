@@ -72,10 +72,13 @@ const PAGINATE = `
         node.style.height = Math.max(120, h) + "px"; body.appendChild(node);
         force = !keep; pendingH2 = null; return;
       }
-      if (node.tagName === "TABLE") {
-        var thead = node.querySelector("thead"), rows = Array.prototype.slice.call(node.querySelectorAll("tbody > tr"));
+      var isTable = node.tagName === "TABLE";
+      if (isTable || node.hasAttribute("data-split")) {   // a table splits by row, a data-split block (grid of cards etc.) by child
+        var thead = isTable ? node.querySelector("thead") : null;
+        var rows = isTable ? Array.prototype.slice.call(node.querySelectorAll("tbody > tr")) : Array.prototype.slice.call(node.children);
         var shell = function () {
           var t = node.cloneNode(false); if (thead) t.appendChild(thead.cloneNode(true));
+          if (!isTable) return { t: t, tb: t };
           var tb = document.createElement("tbody"); t.appendChild(tb); return { t: t, tb: tb };
         };
         var cur = shell(), n = 0; body.appendChild(cur.t);
@@ -106,12 +109,13 @@ const PAGINATE = `
 
 // sections: [{ doc: "DESIGN PLOT", sub: "Stage & lighting", html: "<div class='summary'>..</div><div class='plotfit'>..</div><h2>..</h2><table>..</table>" }]
 // Top-level nodes in html are the paginated units: a TABLE splits by row, .plotfit fills the rest of its sheet, anything else stays whole.
-export function buildPrintDoc({ title, sections, projectInfo = {}, stageW, stageH, logo = "", settings, now }) {
+export function buildPrintDoc({ title, sections, projectInfo = {}, stageW, stageH, logo = "", settings, now, css = "" }) {
   const dims = paperDims(settings), orient = normalizePrint(settings).orient;
   const date = now || new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
   const pi = projectInfo || {};
   const show = escHtml(pi.title || "Untitled Production"), venue = escHtml(pi.venue || "");
   const f = (n) => Number(n.toFixed(4));
+  const hasSize = stageW != null && stageH != null, nCells = hasSize ? 5 : 4;
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -128,11 +132,11 @@ export function buildPrintDoc({ title, sections, projectInfo = {}, stageW, stage
   .hdr .show { flex: 1; min-width: 0; padding: 6px 10px; border-right: 1px solid #222; }
   .hdr h1 { font-size: 14pt; font-weight: 900; letter-spacing: .5px; line-height: 1.15; }
   .hdr .vs { font-size: 8.5pt; color: #555; margin-top: 1px; }
-  .hdr .meta { display: grid; grid-template-columns: repeat(${orient === "landscape" ? 5 : 3}, auto); border-right: 1px solid #222; }
+  .hdr .meta { display: grid; grid-template-columns: repeat(${orient === "landscape" ? nCells : Math.min(3, nCells)}, auto); border-right: 1px solid #222; }
 ${orient === "portrait" ? `  .hdr { flex-wrap: wrap; }
   .hdr .show { flex: 1 1 60%; border-right: 1px solid #222; }
   .hdr .doc { order: 2; }
-  .hdr .meta { order: 3; flex: 1 0 100%; grid-template-columns: repeat(5, 1fr); border-top: 1px solid #222; border-right: none; }
+  .hdr .meta { order: 3; flex: 1 0 100%; grid-template-columns: repeat(${nCells}, 1fr); border-top: 1px solid #222; border-right: none; }
   .hdr .docname { font-size: 13pt; }
 ` : ""}  .hdr .mc { padding: 3px 9px; border-right: 1px solid #ccc; border-bottom: 1px solid #ccc; }
   .hdr .mk { font-size: 6.5pt; text-transform: uppercase; letter-spacing: 1px; color: #888; }
@@ -169,6 +173,7 @@ ${orient === "portrait" ? `  .hdr { flex-wrap: wrap; }
   .plot-frame svg { display: block; width: 100%; height: 100%; }
   .print-btn { position: fixed; top: 12px; right: 12px; background: #CC8530; color: #1D2127; border: none; padding: 10px 20px; border-radius: 6px;
                font-size: 11pt; cursor: pointer; font-weight: bold; z-index: 999; }
+  ${css}
   @media print {
     html, body { background: #fff; padding: 0; }
     .sheet { margin: 0; box-shadow: none; }
@@ -185,7 +190,7 @@ ${orient === "portrait" ? `  .hdr { flex-wrap: wrap; }
   <div class="meta">
     <div class="mc"><div class="mk">Designer</div><div class="mv">${escHtml(pi.designer || "—")}</div></div>
     <div class="mc"><div class="mk">Director</div><div class="mv">${escHtml(pi.director || "—")}</div></div>
-    <div class="mc"><div class="mk">Stage size</div><div class="mv">${escHtml(stageW)}' × ${escHtml(stageH)}'</div></div>
+    ${hasSize ? `<div class="mc"><div class="mk">Stage size</div><div class="mv">${escHtml(stageW)}' × ${escHtml(stageH)}'</div></div>` : ""}
     <div class="mc"><div class="mk">Date</div><div class="mv">${escHtml(date)}</div></div>
     <div class="mc"><div class="mk">Revision</div><div class="mv">${escHtml(pi.revision || "1")}</div></div>
   </div>
