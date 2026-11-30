@@ -3,6 +3,9 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Set-piece plots no longer show light fixtures
+- The numbered plot sheets for each set-piece type (platforms, flats, furniture, soft goods and so on) now draw the set without fixtures or beams, so the numbers are easy to read. Battens and pipes stay.
+
 ## Magic sheet, construction printouts and shift list use the same print engine
 - The magic sheet, every construction sheet (drawings, build steps, cut list, buy list, build status) and the scene shift list now print on the paper chosen in Export > Page setup, with the same header and footer and Page X of Y on every page.
 - Tables and build-step cards break cleanly between pages; build steps pack three across on landscape paper.
