@@ -81,6 +81,20 @@ export function panPatch(el, elements, pan) {
 // A new aim point decides the angle again, so a typed tilt is dropped.
 export const aimPatch = (aim) => ({ aim, tilt: undefined });
 
+// The beam as the plan draws it: seen from above, a cone from the fixture to where it lands. The plan and the 3D view both take the
+// direction, throw and angle from aimTarget/specOf, so they always point the same way. Lengths in feet.
+//  run = distance across the floor to the end of the beam, r = radius of the beam at its end (square to the beam),
+//  rEnd = how far that end circle spreads along the beam when seen from above (it is round straight down, flat when level).
+export function beamFootprint(el, elements) {
+  const sp = specOf(el);
+  // same rule as the 3D view: needs a beam angle, and an aim point, a tilt, or Show Beam
+  const wants = !!el.aim || isNum(el.tilt) || !!el.focused;
+  if (!(sp.angle > 0) || el.type === "hazer" || !wants) return null;
+  const t = aimTarget(el, elements);
+  const run = Math.hypot(t.tgt[0] - t.pos[0], t.tgt[1] - t.pos[1]), r = t.throwFt * Math.tan((sp.angle * RAD) / 2);
+  return { panDeg: t.panDeg, tiltDeg: t.tiltDeg, run, r, rEnd: r * Math.abs(Math.sin(t.tiltDeg * RAD)), throwFt: t.throwFt, aimed: !!el.aim || isNum(el.tilt) };
+}
+
 // Throw distance and beam diameter from hang height, aim point and field angle.
 export function beamInfo(el, elements) {
   const sp = specOf(el), t = aimTarget(el, elements), h = t.pos[2];

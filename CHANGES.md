@@ -3,6 +3,12 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Plan beams now match the 3D view
+- The beam drawn on the plan follows the fixture's aim (pan and tilt), like the 3D beam, instead of always pointing down the page. It runs the real distance to where it lands, and ends in an oval that is round straight down and flatter at a shallow tilt.
+- Beam width uses the fixture's focus angle or its type's default, the same as 3D (the plan used to assume 45°).
+- A beam shows on the plan whenever the fixture has an aim point or tilt, or Show Beam is on, the same rule as the 3D view. A small white pointer on the symbol shows which way each aimed fixture points.
+- The symbol's Rotation now only turns how the symbol is drawn; it no longer turns the beam. The PDF export uses the same drawing.
+
 ## Bulk edit
 - Select several items and the right-hand panel has an "Edit all selected" section with every property the selected items have in common: label, layer, notes, moves between scenes, colour, rotation, size, height, raised-off-floor, and for fixtures gel, focus angle, wattage, mount, mount height, batten, tilt and pan; for battens load capacity and trim; for door and arch flats the opening size, hinge and swing.
 - A property only shows when every selected item has it. If the items disagree, the box says "— mixed —"; type or pick a value to set it on all of them.

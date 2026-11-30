@@ -8,6 +8,7 @@ import { Icon, useViewport, MenuButton, Sheet, AskText, ctl, ghost, primary } fr
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, BATTEN_DEFS, SET_DEFS, TOOLS, LAYERS, VENUE_CONFIGS, DEFAULT_VENUE, FONT_UI, FONT_DISPLAY, FONT_MONO } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
 import { resolveAccess } from "./access.js";
+import { beamFootprint } from "./lighting.js";
 import { FixtureSVG, SetPieceSVG, OpeningFlatSVG, AccessMarksSVG, BattenSVG, TextLabelSVG, PinSVG } from "./renderers.jsx";
 import { isOpeningFlat, getOpening } from "./openings.js";
 import { generateInstrumentSchedulePDF, generateDesignPDF } from "./pdf.js";
@@ -808,7 +809,7 @@ export default function StageDesigner() {
       const gelHex = gel?.hex;
       return (
         <g key={el.id} style={hoverStyle} onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)}>
-          <FixtureSVG def={{...def,w:el.w,h:el.h}} x={el.x} y={el.y} rotation={el.rotation} color={el.color} focused={el.focused} focusAngle={el.focusAngle} selected={isSel} gelHex={gelHex}/>
+          <FixtureSVG def={{...def,w:el.w,h:el.h}} x={el.x} y={el.y} rotation={el.rotation} color={el.color} focused={el.focused} beam={beamFootprint(el, elements)} selected={isSel} gelHex={gelHex}/>
           {el.channel && <text x={el.x} y={el.y+(el.h/2)+14} fill={isSel?COLORS.selected:COLORS.textDim} fontSize={9} textAnchor="middle">Ch {el.channel}</text>}
           {isSel && <text x={el.x} y={el.y-(el.h/2)-6} fill={COLORS.selected} fontSize={9} textAnchor="middle">{el.label}</text>}
           {el.gelCode && el.gelCode !== "Open" && el.gelCode !== "None" && (

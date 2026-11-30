@@ -1,7 +1,7 @@
 import { GRID, COLORS } from "./constants.js";
 // renderers.jsx — SVG drawing of fixtures, set pieces, battens and labels on the plot.
 // ── SVG Fixture renderer ──────────────────────────────────────────────────────
-export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, focusAngle=45, selected, gelHex }) {
+export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, beam=null, selected, gelHex }) {
   const hw = def.w/2, hh = def.h/2;
   const stroke = selected ? COLORS.selected : focused ? "#88ffaa" : "#222";
   const sw = selected ? 2.5 : 1.5;
@@ -33,26 +33,26 @@ export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, focusA
     shape = <rect x={-hw} y={-hh} width={def.w} height={def.h} fill={fill} stroke={stroke} strokeWidth={sw}/>;
   }
 
-  const beamLen = 90;
-  const halfA = (focusAngle/2)*(Math.PI/180);
-  const bx1 = -Math.tan(halfA)*beamLen, bx2 = Math.tan(halfA)*beamLen;
-  const beamFill = gelHex && gelHex !== "#444444"
-    ? gelHex.replace("#","") 
-    : "ffff80";
   const beamColor = gelHex && gelHex !== "#444444" ? gelHex : "#ffff80";
+  // the beam follows the fixture's aim (pan and tilt), not the symbol's rotation; `beam` is in plan px (see beamFootprint)
+  const run = beam ? beam.run * GRID : 0, r = beam ? beam.r * GRID : 0, rEnd = beam ? beam.rEnd * GRID : 0;
 
   return (
-    <g transform={`translate(${x},${y}) rotate(${rotation})`}>
-      {focused && (
-        <polygon
-          points={`0,${hh} ${bx1},${hh+beamLen} ${bx2},${hh+beamLen}`}
-          fill={beamColor.replace(")"," / 0.12)").replace("rgb","rgba")||"rgba(255,255,128,0.12)"}
-          stroke={beamColor}
-          strokeWidth={1} strokeDasharray="4,3" opacity={0.6}
-        />
-      )}
-      {shape}
-      <line x1={0} y1={-hh} x2={0} y2={hh} stroke="rgba(0,0,0,0.25)" strokeWidth={1}/>
+    <g transform={`translate(${x},${y})`}>
+      {beam && (
+        <g transform={`rotate(${-beam.panDeg})`} pointerEvents="none">
+          <polygon points={`0,0 ${-r},${run} ${r},${run}`} fill={beamColor} fillOpacity={0.12} stroke={beamColor} strokeWidth={1} strokeDasharray="4,3" opacity={0.6}/>
+          <ellipse cx={0} cy={run} rx={r} ry={Math.max(rEnd, 0.5)} fill={beamColor} fillOpacity={0.18} stroke={beamColor} strokeWidth={1} opacity={0.7}/>
+        </g>)}
+      <g transform={`rotate(${rotation})`}>
+        {shape}
+        <line x1={0} y1={-hh} x2={0} y2={hh} stroke="rgba(0,0,0,0.25)" strokeWidth={1}/>
+      </g>
+      {beam && beam.aimed && (
+        // a small pointer on the symbol showing which way the fixture is aimed
+        <g transform={`rotate(${-beam.panDeg})`} pointerEvents="none">
+          <polygon points={`0,${hh+9} -4,${hh+1} 4,${hh+1}`} fill="#ffffff" opacity={0.75}/>
+        </g>)}
     </g>
   );
 }
