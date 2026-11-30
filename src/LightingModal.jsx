@@ -77,11 +77,11 @@ export default function LightingModal({ stageW = 36, stageH = 27, elements, setE
           </>)}
           {tab === "focus" && (<>
             <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead><tr>{["Ch", "Position", "Type", "Colour", "Aim: from centre line", "Aim: from downstage edge", "Throw ft", "Beam ft", "Notes"].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+              <thead><tr>{["Ch", "Position", "Type", "Colour", "Aim: from centre line", "Aim: from downstage edge", "Tilt", "Pan", "Throw ft", "Beam ft", "Notes"].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
               <tbody>{lights.map((l) => { const bi = beamInfo(l, elements); const ax = l.aim ? l.aim.x / GRID - stageW / 2 : null, ay = l.aim ? stageH - l.aim.y / GRID : null; return (
                 <tr key={l.id}><td style={td}>{l.channel ?? ""}</td><td style={td}>{bl(l.battenId) || "—"}</td><td style={td}>{label(l)}</td><td style={td}>{l.gelCode && l.gelCode !== "Open" ? l.gelCode : "—"}</td>
                   <td style={td}>{ax === null ? <span style={{ color: COLORS.textDim }}>no aim set</span> : `${Math.abs(ax).toFixed(1)} ft ${ax < -0.05 ? "SR" : ax > 0.05 ? "SL" : "CL"}`}</td>
-                  <td style={td}>{ay === null ? "—" : `${ay.toFixed(1)} ft`}</td><td style={td}>{bi.throwFt.toFixed(1)}</td><td style={td}>{bi.angle ? bi.dia.toFixed(1) : "—"}</td><td style={td}>{l.notes || ""}</td></tr>); })}</tbody>
+                  <td style={td}>{ay === null ? "—" : `${ay.toFixed(1)} ft`}</td><td style={td}>{ay === null && typeof l.tilt !== "number" ? "—" : `${Math.round(bi.tilt)}°`}</td><td style={td}>{ay === null && typeof l.tilt !== "number" ? "—" : `${Math.round(bi.pan)}°`}</td><td style={td}>{bi.throwFt.toFixed(1)}</td><td style={td}>{bi.angle ? bi.dia.toFixed(1) : "—"}</td><td style={td}>{l.notes || ""}</td></tr>); })}</tbody>
             </table></div>
             <div style={{ fontSize: 10, color: COLORS.textDim, marginTop: 8 }}>Set each fixture's aim point on the plot (Properties). Distances are measured from the centre line and from the downstage edge of the stage rectangle. Stage right is the actor's right, facing the audience.</div>
           </>)}

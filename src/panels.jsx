@@ -1,4 +1,4 @@
-import { beamInfo } from "./lighting.js";
+import { beamInfo, aimTarget, tiltPatch, panPatch, aimPatch } from "./lighting.js";
 import { useState, useRef } from "react";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, SET_DEFS, LAYERS, MOUNTS } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
@@ -17,6 +17,18 @@ export function FtInInput({ value, onCommit, width = 70, placeholder }) {
   return (
     <input type="text" value={shown} placeholder={placeholder} onChange={e=>setTxt(e.target.value)} onBlur={commit}
       onKeyDown={e=>{ if (e.key==="Enter") { e.currentTarget.blur(); } else if (e.key==="Escape") setTxt(null); }}
+      style={{ width, background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"3px 5px", fontSize:11, fontFamily:"inherit", boxSizing:"border-box" }}/>
+  );
+}
+
+// A degrees box that commits on Enter or blur (so typing is not interrupted by the plan redrawing).
+export function DegInput({ value, onCommit, width = 66, title }) {
+  const [txt, setTxt] = useState(null);
+  const shown = txt ?? (Number.isFinite(value) ? String(Math.round(value * 10) / 10) : "");
+  const commit = () => { if (txt === null) return; const v = parseFloat(txt); if (Number.isFinite(v)) onCommit(v); setTxt(null); };
+  return (
+    <input type="text" inputMode="decimal" value={shown} title={title} onChange={e=>setTxt(e.target.value)} onBlur={commit}
+      onKeyDown={e=>{ if (e.key==="Enter") e.currentTarget.blur(); else if (e.key==="Escape") setTxt(null); }}
       style={{ width, background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"3px 5px", fontSize:11, fontFamily:"inherit", boxSizing:"border-box" }}/>
   );
 }
@@ -159,6 +171,7 @@ export function GroupPanel({ onRotate, ids, elements, onCopy, onDuplicate, onDel
 
 // ── Properties panel content ──────────────────────────────────────────────
 export function PropsPanel({ shop, onRotate, allEls, selEl, updateEl, battens, setElements, setSelected, selected, copySelected, pasteClipboard, duplicateSelected, hasClipboard, moveZ }) {
+    const patchEl = (patch) => setElements(prev => prev.map(e => e.id === selected ? { ...e, ...patch } : e));
     if (!selEl) return (
       <div style={{ padding:16, fontSize:11, color:COLORS.textDim, textAlign:"center", marginTop:20 }}>
         Select an element to edit its properties
@@ -357,10 +370,19 @@ export function PropsPanel({ shop, onRotate, allEls, selEl, updateEl, battens, s
             <FtInInput width={74} value={selEl.z ?? ""} placeholder="from batten" onCommit={v=>updateEl("z", v)}/>
             <div style={{ fontSize:9, color:COLORS.textDim, margin:"6px 0 2px" }}>AIM POINT (ft-in, plan X / Y)</div>
             <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-              <FtInInput width={66} value={selEl.aim ? selEl.aim.x/GRID : ""} placeholder="X" onCommit={v=>updateEl("aim", v===null ? null : { x:v*GRID, y:selEl.aim?.y ?? selEl.y })}/>
-              <FtInInput width={66} value={selEl.aim ? selEl.aim.y/GRID : ""} placeholder="Y" onCommit={v=>updateEl("aim", v===null ? null : { x:selEl.aim?.x ?? selEl.x, y:v*GRID })}/>
+              <FtInInput width={66} value={selEl.aim ? selEl.aim.x/GRID : ""} placeholder="X" onCommit={v=>patchEl(v===null ? { aim:null } : aimPatch({ x:v*GRID, y:selEl.aim?.y ?? selEl.y }))}/>
+              <FtInInput width={66} value={selEl.aim ? selEl.aim.y/GRID : ""} placeholder="Y" onCommit={v=>patchEl(v===null ? { aim:null } : aimPatch({ x:selEl.aim?.x ?? selEl.x, y:v*GRID }))}/>
             </div>
-            {selEl.aim && <button onClick={()=>updateEl("aim",null)} style={{ marginTop:4, fontSize:10, background:"transparent", color:COLORS.textDim, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"2px 8px", cursor:"pointer", fontFamily:"inherit" }}>Clear aim point</button>}
+            {(() => { const at = aimTarget(selEl, allEls); return (
+              <>
+                <div style={{ fontSize:9, color:COLORS.textDim, margin:"8px 0 2px" }}>TILT / PAN (degrees)</div>
+                <div style={{ display:"flex", gap:6, alignItems:"center" }}>
+                  <DegInput value={at.tiltDeg} width={66} title="Tilt: degrees below horizontal. 90 is straight down, 0 is level, negative points up." onCommit={v=>patchEl(tiltPatch(selEl, allEls, v))}/>
+                  <DegInput value={at.panDeg} width={66} title="Pan: degrees from straight downstage. Positive turns toward stage left, negative toward stage right." onCommit={v=>patchEl(panPatch(selEl, allEls, v))}/>
+                </div>
+                <div style={{ fontSize:9, color:COLORS.textDim, marginTop:2, lineHeight:1.4 }}>Tilt 90° is straight down, 0° is level. Pan 0° is toward the audience, + toward stage left. Typing either moves the aim point to match.</div>
+              </>); })()}
+            {selEl.aim && <button onClick={()=>patchEl({ aim:null, tilt:undefined })} style={{ marginTop:4, fontSize:10, background:"transparent", color:COLORS.textDim, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"2px 8px", cursor:"pointer", fontFamily:"inherit" }}>Clear aim point</button>}
           </div>
         )}
 

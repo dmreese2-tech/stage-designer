@@ -16,7 +16,7 @@ import { resolveAccess, roomEdges, wallSegments } from "./access.js";
 import { buildZoneChairs } from "./seating3d.js";
 import { stageHeightFt, zoneHeightFt, floorHeightAt } from "./heights.js";
 import { hasFurniture, buildFurniture } from "./furniture3d.js";
-import { isFixture, mountHeightFt, specOf, gelHex, trimFt, AIM_HEIGHT_FT, DEFAULT_HANG_FT } from "./lighting.js";
+import { isFixture, aimTarget, mountHeightFt, specOf, gelHex, trimFt, AIM_HEIGHT_FT, DEFAULT_HANG_FT } from "./lighting.js";
 
 const ft = (px) => px / GRID;
 const WALKABLE = ["platform", "tri_platform", "stairs"];
@@ -164,10 +164,10 @@ function buildScene(opts) {
   elements.filter((e) => isFixture(e) && !noFixtures).forEach((el) => {
     const h = mountHeightFt(el, elements), pos = new THREE.Vector3(ft(el.x), h, ft(el.y));
     const def = FIXTURE_DEFS[el.type] || {}, sp = specOf(el), gel = gelHex(el.gelCode);
-    const tgt = el.aim ? new THREE.Vector3(ft(el.aim.x), Math.min(AIM_HEIGHT_FT, h), ft(el.aim.y)) : null;
+    const at = aimTarget(el, elements), tgt = el.aim || typeof el.tilt === "number" ? new THREE.Vector3(at.tgt[0], at.tgt[2], at.tgt[1]) : null;
     const fx = buildFixture(el, { type: el.type, color: def.color || "#ffdd44", gel, pos, tgt, hung: el.mount !== "floor" && el.mount !== "boom", W: ft(el.w || def.w || 24), D: ft(el.h || def.h || 24) });
     stage.add(fx.group);
-    if (showBeams && sp.angle > 0 && (el.aim || el.focused || allBeams) && el.type !== "hazer") {
+    if (showBeams && sp.angle > 0 && (el.aim || typeof el.tilt === "number" || el.focused || allBeams) && el.type !== "hazer") {
       const apex = fx.apex, end = tgt || new THREE.Vector3(pos.x, 0, pos.z);
       const dir = end.clone().sub(apex), len = dir.length(); if (len < 0.3) return;
       const r = len * Math.tan((sp.angle * Math.PI) / 360);

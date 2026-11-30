@@ -3,6 +3,12 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Fixture tilt and pan
+- Properties > Aim: new Tilt and Pan boxes for every fixture. Tilt is degrees below horizontal (90 = straight down, 0 = level, negative = up); pan is degrees from straight downstage, positive toward stage left.
+- Typing a tilt or pan moves the aim point to match, and editing the aim point updates the tilt and pan shown, so the plot, 3D view and paperwork always agree. Fixtures already focused by aim point keep their exact beam.
+- A tilt lands the beam at head height (5'6"), or on the floor for a fixture hung lower than that. Level and upward tilts have no landing, so they don't create an aim point.
+- The 3D view, beam cones, MVR export, focus chart (new Tilt and Pan columns) and patch CSV (new Tilt and Pan columns) use the same angles.
+
 ## Access entrances in 3D, on stage edges, placed in feet and inches
 - Venue editor > Access: each entrance is cut through either a room wall or any stage edge (including each step of the upstage recess and the curved apron, measured along the curve).
 - Position is the distance to the centre of the opening, from the start of the wall or edge, in feet and inches (with a Centre button). Width and height are in feet and inches too; height defaults to 7'.
