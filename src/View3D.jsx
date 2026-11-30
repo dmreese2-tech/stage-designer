@@ -12,6 +12,7 @@ import { useViewport } from "./layout.jsx";
 import { stageOutline, DEFAULT_HEIGHT_IN } from "./stage.js";
 import { isOpeningFlat, getOpening } from "./openings.js";
 import { buildFixture } from "./fixtures3d.js";
+import { resolveAccess, roomEdges, wallSegments } from "./access.js";
 import { buildZoneChairs } from "./seating3d.js";
 import { stageHeightFt, zoneHeightFt, floorHeightAt } from "./heights.js";
 import { hasFurniture, buildFurniture } from "./furniture3d.js";
@@ -108,9 +109,31 @@ function buildScene(opts) {
     else { const p = new THREE.Mesh(new THREE.PlaneGeometry(az.w, az.h), col); p.rotation.x = -Math.PI / 2; p.position.set(ox + az.x + az.w / 2, 0.01, oy + az.y + az.h / 2); scene.add(p); }
     if (showSeats) { const ch = buildZoneChairs(az, ox + az.x, oy + az.y, zh); if (ch) scene.add(ch); }
   });
+  // access entrances: openings in the room walls (when walls are shown) and a frame on every entrance, room wall or stage edge
+  const access = resolveAccess(venue, stageW, stageH).map((r) => ({ ...r, base: r.host === "stage" ? deckFt : floorHeightAt(venue, r.ctr.x, r.ctr.y, false) }));
   if (showWalls) {
     const wm = new THREE.MeshStandardMaterial({ color: 0x555577, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
-    [[rW, 0.3, ox + rW / 2, oy], [rW, 0.3, ox + rW / 2, oy + rH], [0.3, rH, ox, oy + rH / 2], [0.3, rH, ox + rW, oy + rH / 2]].forEach(([w, d, x, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 22, d), wm); m.position.set(x, 11, z); scene.add(m); });
+    roomEdges(venue).forEach((e) => {
+      const ops = access.filter((r) => r.host === "room" && r.edge.wall === e.wall).map((r) => ({ s0: r.s0, s1: r.s1, hFt: r.base + r.hFt }));
+      const [a, b] = e.pts, alongX = e.wall === "N" || e.wall === "S";
+      wallSegments(e.length, ops, 22).forEach((g) => {
+        const len = g.s1 - g.s0, mid = (g.s0 + g.s1) / 2, h = g.y1 - g.y0;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(alongX ? len : 0.3, h, alongX ? 0.3 : len), wm);
+        m.position.set(alongX ? a[0] + mid : a[0], g.y0 + h / 2, alongX ? a[1] : a[1] + mid); scene.add(m);
+      });
+    });
+  }
+  if (access.length) {
+    const fm = new THREE.MeshStandardMaterial({ color: 0x2e8f5a, roughness: 0.6, emissive: 0x0f3d24 });
+    access.forEach((r) => {
+      const jamb = (p) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, r.hFt, 0.25), fm); m.position.set(p[0], r.base + r.hFt / 2, p[1]); scene.add(m); };
+      jamb(r.pts[0]); jamb(r.pts[r.pts.length - 1]);
+      for (let i = 1; i < r.pts.length; i++) {
+        const A = r.pts[i - 1], B = r.pts[i], dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz); if (L < 1e-6) continue;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(L, 0.3, 0.25), fm);
+        m.position.set((A[0] + B[0]) / 2, r.base + r.hFt + 0.15, (A[1] + B[1]) / 2); m.rotation.y = -Math.atan2(dz, dx); scene.add(m);
+      }
+    });
   }
   // stage deck
   const pts = stageOutline(venue, stageW, stageH).map(([x, y]) => new THREE.Vector2(ft(x), -ft(y)));

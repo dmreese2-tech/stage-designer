@@ -7,7 +7,8 @@ import logoMark from "./assets/logos/stage-designer-mark-on-dark.svg";
 import { Icon, useViewport, MenuButton, Sheet, AskText, ctl, ghost, primary } from "./layout.jsx";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, BATTEN_DEFS, SET_DEFS, TOOLS, LAYERS, VENUE_CONFIGS, DEFAULT_VENUE, FONT_UI, FONT_DISPLAY, FONT_MONO } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
-import { FixtureSVG, SetPieceSVG, OpeningFlatSVG, BattenSVG, TextLabelSVG, PinSVG } from "./renderers.jsx";
+import { resolveAccess } from "./access.js";
+import { FixtureSVG, SetPieceSVG, OpeningFlatSVG, AccessMarksSVG, BattenSVG, TextLabelSVG, PinSVG } from "./renderers.jsx";
 import { isOpeningFlat, getOpening } from "./openings.js";
 import { generateInstrumentSchedulePDF, generateDesignPDF } from "./pdf.js";
 import { Btn } from "./ui.jsx";
@@ -1209,16 +1210,6 @@ export default function StageDesigner() {
                         >{az.label}{az.seats ? ` (${az.seats})` : ""}</text>
                       </g>
                     ))}
-                    {/* Vomitory openings */}
-                    {(venue.vomitories||[]).map((vom,i) => {
-                      const vw = (vom.w||4)*GRID;
-                      let vx1,vy1,vx2,vy2;
-                      if (vom.wall==="S") { vx1=rx+vom.pos*rW-vw/2; vy1=ry+rH-3; vx2=rx+vom.pos*rW+vw/2; vy2=ry+rH+3; }
-                      else if (vom.wall==="N") { vx1=rx+vom.pos*rW-vw/2; vy1=ry-3; vx2=rx+vom.pos*rW+vw/2; vy2=ry+3; }
-                      else if (vom.wall==="W") { vx1=rx-3; vy1=ry+vom.pos*rH-vw/2; vx2=rx+3; vy2=ry+vom.pos*rH+vw/2; }
-                      else { vx1=rx+rW-3; vy1=ry+vom.pos*rH-vw/2; vx2=rx+rW+3; vy2=ry+vom.pos*rH+vw/2; }
-                      return <rect key={i} x={vx1} y={vy1} width={vx2-vx1} height={vy2-vy1} fill={COLORS.bg} stroke="#6a8a6a" strokeWidth={1}/>;
-                    })}
                     {/* Room label */}
                     <text x={rx+10} y={ry+14} fill={venue.roomBorderColor||"#3a3a5a"} fontSize={9} opacity={0.6}>ROOM: {venue.roomW}' × {venue.roomH}'</text>
                   </g>
@@ -1345,6 +1336,9 @@ export default function StageDesigner() {
                       <path d={`M 0,${SH} A ${aR},${aR} 0 0,0 ${SW},${SH}`}
                         fill="none" stroke={COLORS.stageEdge} strokeWidth={2.5}/>
                     )}
+
+                    {/* Access entrances: openings in room walls and stage edges */}
+                    <AccessMarksSVG items={resolveAccess(venue, stageW, stageH).filter(r => r.host === "stage" || venue.showRoom)} px={GRID} showLabels={zoom >= 0.6}/>
 
                     {/* Dimension annotations */}
                     {apron && (

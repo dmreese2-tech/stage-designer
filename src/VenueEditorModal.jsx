@@ -3,6 +3,8 @@ import { Dialog, useViewport } from "./layout.jsx";
 import { COLORS, VENUE_CONFIGS } from "./constants.js";
 import { FtInInput } from "./panels.jsx";
 import { stageHeightIn } from "./heights.js";
+import { resolveAccess, stageEdges, roomEdges, settled } from "./access.js";
+import { fmtFtIn } from "./units.js";
 import { SEAT_DEFAULTS, chairLayout } from "./seatingLayout.js";
 import { loadLibrary, saveLibrary, parseVenueFile, libraryFile, upsert } from "./venueLibrary.js";
 // VenueEditorModal.jsx — venue / room / audience / vomitory editor.
@@ -334,61 +336,80 @@ export function VenueEditorModal({ venue, stageW, stageH, setStageW, setStageH, 
                 </div>
               )}
 
-              {/* ── Access / Vomitories tab ── */}
-              {activeTab === "access" && (
+              {/* ── Access entrances tab ── */}
+              {activeTab === "access" && (() => {
+                const acc = resolveAccess(draft, stageW, stageH), stageEs = stageEdges(draft, stageW, stageH);
+                const list = draft.vomitories || [];
+                const setV = (i, patch) => { const r = acc[i], v = [...list]; v[i] = { ...settled(list[i], r), ...patch }; upd("vomitories", v); };
+                return (
                 <div>
-                  <div style={{ fontSize:11, color:COLORS.textDim, marginBottom:12 }}>Add vomitory entrances / exits cut through the room walls. Position is expressed as a fraction (0=SR/US edge, 1=SL/DS edge).</div>
+                  <div style={{ fontSize:11, color:COLORS.textDim, marginBottom:12 }}>Entrances and exits (vomitories, doors) cut through a room wall or a stage edge. Position is the distance from the start of the wall or edge to the centre of the opening, in feet and inches. They show on the plan and in the 3D view.</div>
                   <button onClick={()=>{
-                    const newV = { wall:"S", pos:0.5, w:4, label:`Vom ${(draft.vomitories||[]).length+1}` };
-                    upd("vomitories", [...(draft.vomitories||[]), newV]);
-                    setEditingVom((draft.vomitories||[]).length);
+                    const newV = { host:"room", wall:"S", posFt:(draft.roomW||36)/2, w:4, hIn:84, label:`Entrance ${list.length+1}` };
+                    upd("vomitories", [...list, newV]);
+                    setEditingVom(list.length);
                   }} style={{ marginBottom:12, padding:"7px 14px", background:COLORS.accent, color:COLORS.onAccent, border:"none", borderRadius:5, cursor:"pointer", fontSize:12, fontFamily:"inherit" }}>
-                    + Add Vomitory
+                    + Add Entrance
                   </button>
 
-                  {(draft.vomitories||[]).length === 0 && (
-                    <div style={{ color:COLORS.textDim, fontSize:11, padding:20, textAlign:"center" }}>No vomitories defined.</div>
+                  {list.length === 0 && (
+                    <div style={{ color:COLORS.textDim, fontSize:11, padding:20, textAlign:"center" }}>No entrances defined.</div>
                   )}
 
-                  {(draft.vomitories||[]).map((vom,i)=>(
-                    <div key={i} style={{ background:COLORS.bg, border:`1px solid ${editingVom===i?COLORS.accent:COLORS.border}`, borderRadius:6, padding:12, marginBottom:10 }}>
-                      <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom: editingVom===i?8:0 }}>
-                        <div style={{ flex:1, fontSize:12, color:COLORS.text }}>{vom.label||`Vom ${i+1}`} — Wall: {vom.wall}</div>
-                        <button onClick={()=>setEditingVom(editingVom===i?null:i)} style={{ fontSize:10, padding:"3px 8px", background:"transparent", color:COLORS.textDim, border:`1px solid ${COLORS.border}`, borderRadius:4, cursor:"pointer", fontFamily:"inherit" }}>
-                          {editingVom===i?"▲":"▼ Edit"}
-                        </button>
-                        <button onClick={()=>{ const v=[...draft.vomitories]; v.splice(i,1); upd("vomitories",v); }}
-                          style={{ fontSize:10, padding:"3px 8px", background:"#3a1010", color:COLORS.accent, border:`1px solid ${COLORS.accentDim}`, borderRadius:4, cursor:"pointer", fontFamily:"inherit" }}>✕</button>
+                  {list.map((raw,i)=>{ const r = acc[i]; return (
+                    <div key={i} style={{ border:`1px solid ${COLORS.border}`, borderRadius:6, marginBottom:8, overflow:"hidden" }}>
+                      <div onClick={()=>setEditingVom(editingVom===i?null:i)} style={{ display:"flex", alignItems:"center", gap:8, padding:"8px 12px", cursor:"pointer", background:editingVom===i?COLORS.panel:"transparent" }}>
+                        <span style={{ flex:1, fontSize:12 }}>{raw.label||`Entrance ${i+1}`} <span style={{ color:COLORS.textDim, fontSize:10 }}>· {r.edge.label} · {fmtFtIn(r.center)} · {fmtFtIn(r.w)} wide</span></span>
+                        <button onClick={e=>{ e.stopPropagation(); const v=[...list]; v.splice(i,1); upd("vomitories",v); if(editingVom===i)setEditingVom(null); }}
+                          style={{ background:"transparent", border:"none", color:COLORS.textDim, cursor:"pointer", fontSize:14 }}>✕</button>
                       </div>
                       {editingVom===i && (
-                        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
+                        <div style={{ padding:"10px 12px", display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
                           <div>
                             <div style={labelStyle}>Label</div>
-                            <input value={vom.label||""} onChange={e=>{ const v=[...draft.vomitories]; v[i]={...v[i],label:e.target.value}; upd("vomitories",v); }} style={fieldStyle}/>
+                            <input value={raw.label||""} onChange={e=>setV(i,{label:e.target.value})} style={fieldStyle}/>
                           </div>
                           <div>
-                            <div style={labelStyle}>Wall</div>
-                            <select value={vom.wall} onChange={e=>{ const v=[...draft.vomitories]; v[i]={...v[i],wall:e.target.value}; upd("vomitories",v); }} style={fieldStyle}>
-                              <option value="N">North (Upstage)</option>
-                              <option value="S">South (Downstage)</option>
-                              <option value="W">West (SR)</option>
-                              <option value="E">East (SL)</option>
+                            <div style={labelStyle}>Cut through</div>
+                            <select value={r.host} onChange={e=>setV(i, e.target.value==="stage" ? { host:"stage", edge:0, posFt:0 } : { host:"room", wall:"S", posFt:(draft.roomW||36)/2 })} style={fieldStyle}>
+                              <option value="room">A room wall</option>
+                              <option value="stage">A stage edge</option>
                             </select>
                           </div>
                           <div>
-                            <div style={labelStyle}>Position (0–1)</div>
-                            <input type="number" min={0} max={1} step={0.05} value={vom.pos??0.5} onChange={e=>{ const v=[...draft.vomitories]; v[i]={...v[i],pos:+e.target.value}; upd("vomitories",v); }} style={fieldStyle}/>
+                            <div style={labelStyle}>{r.host==="stage" ? "Stage edge" : "Wall"}</div>
+                            {r.host==="stage" ? (
+                              <select value={r.edge.index} onChange={e=>setV(i,{ edge:+e.target.value, posFt:stageEs[+e.target.value].length/2 })} style={fieldStyle}>
+                                {stageEs.map(es=><option key={es.index} value={es.index}>{es.label}</option>)}
+                              </select>
+                            ) : (
+                              <select value={r.edge.wall} onChange={e=>setV(i,{ wall:e.target.value })} style={fieldStyle}>
+                                {roomEdges(draft).map(w=><option key={w.wall} value={w.wall}>{w.label}</option>)}
+                              </select>
+                            )}
                           </div>
                           <div>
-                            <div style={labelStyle}>Opening Width (ft)</div>
-                            <input type="number" min={2} max={30} value={vom.w??4} onChange={e=>{ const v=[...draft.vomitories]; v[i]={...v[i],w:+e.target.value}; upd("vomitories",v); }} style={fieldStyle}/>
+                            <div style={labelStyle}>Centre, from {r.edge.from} (ft-in)</div>
+                            <div style={{ display:"flex", gap:4 }}>
+                              <FtInInput width="100%" value={r.center} onCommit={v=>setV(i,{ posFt: v ?? r.center })}/>
+                              <button title="Centre on the wall or edge" onClick={()=>setV(i,{ posFt:r.length/2 })} style={{ padding:"0 8px", background:"transparent", color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, cursor:"pointer", fontSize:10, fontFamily:"inherit" }}>Centre</button>
+                            </div>
                           </div>
+                          <div>
+                            <div style={labelStyle}>Opening width (ft-in)</div>
+                            <FtInInput width="100%" value={r.w} onCommit={v=>setV(i,{ w: Math.max(0.5, v ?? r.w) })}/>
+                          </div>
+                          <div>
+                            <div style={labelStyle}>Opening height (ft-in)</div>
+                            <FtInInput width="100%" value={r.hIn/12} onCommit={v=>setV(i,{ hIn: Math.max(12, Math.round((v ?? r.hIn/12)*12*100)/100) })}/>
+                          </div>
+                          <div style={{ gridColumn:"1 / -1", fontSize:10, color:COLORS.textDim }}>This {r.host==="stage" ? "edge" : "wall"} is {fmtFtIn(r.length)} long{r.edge.arc ? " (measured along the curve)" : ""}. The opening runs from {fmtFtIn(r.s0)} to {fmtFtIn(r.s1)}.</div>
                         </div>
                       )}
                     </div>
-                  ))}
+                  ); })}
                 </div>
-              )}
+                ); })()}
             </div>
 
             {/* Right: live preview */}
@@ -426,6 +447,10 @@ export function VenueEditorModal({ venue, stageW, stageH, setStageW, setStageH, 
                   return <path d={pd} fill={COLORS.stage} stroke={COLORS.stageEdge} strokeWidth={2}/>;
                 })()}
                 <text x={sX+sSW/2} y={sY+sSH/2} fill={COLORS.stageEdge} fontSize={7} textAnchor="middle" dominantBaseline="middle">STAGE</text>
+                {/* Entrances */}
+                {resolveAccess(draft, stageW, stageH).map(r=>(
+                  <polyline key={r.index} points={r.pts.map(([x,y])=>`${(x+(draft.stageOffX||0))*previewScale},${(y+(draft.stageOffY||0))*previewScale}`).join(" ")} fill="none" stroke={COLORS.accent} strokeWidth={3} strokeLinecap="butt"/>
+                ))}
                 {/* Plasterline — downstage edge of the main deck, where the apron begins */}
                 <line x1={sX} y1={sY+sSH} x2={sX+sSW} y2={sY+sSH} stroke={COLORS.stageEdge} strokeWidth={1.5} strokeDasharray="4,3"/>
               </svg>

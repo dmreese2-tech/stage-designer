@@ -3,6 +3,13 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Access entrances in 3D, on stage edges, placed in feet and inches
+- Venue editor > Access: each entrance is cut through either a room wall or any stage edge (including each step of the upstage recess and the curved apron, measured along the curve).
+- Position is the distance to the centre of the opening, from the start of the wall or edge, in feet and inches (with a Centre button). Width and height are in feet and inches too; height defaults to 7'.
+- 3D view: every entrance gets a frame, and room walls have a real opening cut in them. They are included in glTF and AR exports.
+- Plan and PDF show the opening on both room walls and stage edges, with its label.
+- Existing venues keep their entrances: the old 0–1 position is read as a fraction of the wall and converted to feet the first time you edit it.
+
 ## 3D theater chairs
 - Audience seating zones show theatre chairs in 3D: rows facing the stage, an aisle on the left and right of each zone, standing on the zone's floor height.
 - Each zone has Chair width (20"), Row spacing (36") and Side aisles (36") in the Venue editor, which also says how many chairs fit. If the zone's seat count is more than fits, the 3D view draws what fits.
