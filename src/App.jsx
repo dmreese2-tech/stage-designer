@@ -810,7 +810,7 @@ export default function StageDesigner() {
       const gelHex = gel?.hex;
       return (
         <g key={el.id} data-fx={el.id} data-batten={el.battenId||""} style={hoverStyle} onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)}>
-          <FixtureSVG def={{...def,w:el.w,h:el.h}} x={el.x} y={el.y} rotation={el.rotation} color={el.color} focused={el.focused} beam={beamFootprint(el, elements)} selected={isSel} gelHex={gelHex}/>
+          <FixtureSVG def={{...def,w:el.w,h:el.h}} x={el.x} y={el.y} rotation={el.rotation} color={el.color} focused={el.focused} beam={beamFootprint(el, elements)} showBeam={!!el.focused} selected={isSel} gelHex={gelHex}/>
           {el.channel && <text x={el.x} y={el.y+(el.h/2)+14} fill={isSel?COLORS.selected:COLORS.textDim} fontSize={9} textAnchor="middle">Ch {el.channel}</text>}
           {isSel && <text x={el.x} y={el.y-(el.h/2)-6} fill={COLORS.selected} fontSize={9} textAnchor="middle">{el.label}</text>}
           {el.gelCode && el.gelCode !== "Open" && el.gelCode !== "None" && (

@@ -251,6 +251,8 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
     return `<div class="plotfit"${keep ? " data-keep" : ""}${aspectAttr(vb)}><div class="plot-frame">${new XMLSerializer().serializeToString(c)}</div></div>`;
   };
   const hide = (c, sel, keep) => c.querySelectorAll(sel).forEach(n => { if (!keep || !keep(n)) n.setAttribute("display", "none"); });
+  // the plan hides a fixture's beam unless its Show beam toggle is on; the focus pages always show them
+  const showBeams = (c) => c.querySelectorAll('[data-part="beam"]').forEach(n => n.removeAttribute("display"));
   const fade = (c, sel) => c.querySelectorAll(sel).forEach(n => n.setAttribute("opacity", "0.3"));
   const plan = plotPagePlan(elements, getPrintSettings().plot);
   const { groups: bGroups } = battenGroups(elements);
@@ -276,11 +278,12 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
       hide(c, "[data-fx]", n => n.getAttribute("data-batten") === b.id);
       hide(c, "g[data-batten]:not([data-fx])", n => n.getAttribute("data-batten") === b.id);
       fade(c, "[data-set]");
+      showBeams(c);
     }, true, fitBox(unionBounds([battenBounds(b), ...fx.map(f => fixtureBounds(f, elements, true))])))}
   <h2>${esc(b.label || "Batten")} &mdash; ${fx.length} fixture${fx.length !== 1 ? "s" : ""}${b.trim != null ? ` &middot; trim ${esc(fmtTrim(b.trim))}` : ""}</h2>
   ${focusTable(fx)}` }));
   if (plan.unhung.length) sections.push({ doc: "OFF-BATTEN FIXTURES", sub: "Fixture focus",
-    html: `${variant(c => { hide(c, "[data-fx]", n => plan.unhung.some(f => f.id === n.getAttribute("data-fx"))); noBattens(c); fade(c, "[data-set]"); }, true, fitBox(unionBounds(plan.unhung.map(f => fixtureBounds(f, elements, true)))))}
+    html: `${variant(c => { hide(c, "[data-fx]", n => plan.unhung.some(f => f.id === n.getAttribute("data-fx"))); noBattens(c); fade(c, "[data-set]"); showBeams(c); }, true, fitBox(unionBounds(plan.unhung.map(f => fixtureBounds(f, elements, true)))))}
   <h2>Fixtures not on a batten &mdash; ${plan.unhung.length}</h2>
   ${focusTable(plan.unhung)}` });
 
