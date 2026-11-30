@@ -924,7 +924,7 @@ export default function StageDesigner() {
   );
   const propsUI = (<>
 {multiSel.length > 1 && (
-            <GroupPanel ids={multiSel} elements={elements} moveZ={moveZ} onRotate={rotateSel}
+            <GroupPanel ids={multiSel} elements={elements} moveZ={moveZ} onRotate={rotateSel} setElements={setElements} layerLocked={layerLocked} battens={battens} shop={shop}
               onCopy={copySelected} onDuplicate={duplicateSelected} onClear={()=>setSelected(null)}
               onAlign={alignSel} onDistribute={distributeSel} onDelete={()=>{ setElements(prev=>prev.filter(x=>!multiSel.includes(x.id))); setSelected(null); }}/>
           )}
