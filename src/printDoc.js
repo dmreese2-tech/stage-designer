@@ -11,16 +11,17 @@ export const PAPERS = {
   a4: { label: "A4 (210 × 297 mm)", w: 210 / 25.4, h: 297 / 25.4 },
   a3: { label: "A3 (297 × 420 mm)", w: 297 / 25.4, h: 420 / 25.4 },
 };
-export const DEFAULT_PRINT = { paper: "letter", orient: "landscape" };
+export const DEFAULT_PRINT = { paper: "letter", orient: "landscape", plot: { setOnly: true, fixturesOnly: true, battens: true } };
 const KEY = "stage-designer.print";
 
 export function normalizePrint(s) {
   const paper = s && PAPERS[s.paper] ? s.paper : DEFAULT_PRINT.paper;
   const orient = s && (s.orient === "portrait" || s.orient === "landscape") ? s.orient : DEFAULT_PRINT.orient;
-  return { paper, orient };
+  const pl = (s && s.plot) || {}, on = (k) => pl[k] !== false;
+  return { paper, orient, plot: { setOnly: on("setOnly"), fixturesOnly: on("fixturesOnly"), battens: on("battens") } };
 }
 export function getPrintSettings() {
-  try { return normalizePrint(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return { ...DEFAULT_PRINT }; }
+  try { return normalizePrint(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return normalizePrint(null); }
 }
 export function setPrintSettings(s) {
   const n = normalizePrint(s);
@@ -56,13 +57,20 @@ const PAGINATE = `
     var sheet = newSheet(doc, sub), body = sheet.querySelector(".body"), force = false, pendingH2 = null;
     function fresh() { sheet = newSheet(doc, sub); body = sheet.querySelector(".body"); }
     function empty() { return !body.firstElementChild; }
-    Array.prototype.slice.call(src.children).forEach(function (node) {
+    var kids = Array.prototype.slice.call(src.children);
+    kids.forEach(function (node, i) {
       if (force && !empty()) fresh(); force = false;
       if (node.classList.contains("plotfit")) {
         if (!empty() && body.clientHeight - used(body) < 170) fresh();
-        body.appendChild(node);
-        node.style.height = Math.max(120, body.clientHeight - node.offsetTop - 6) + "px";
-        force = true; pendingH2 = null; return;
+        var rem = body.clientHeight - used(body) - 6, keep = node.hasAttribute("data-keep"), h = rem;
+        if (keep) {   // leave room for what follows (heading + table) so a plot and its table share a page where they can
+          var m = document.createElement("div"); m.style.cssText = "position:absolute;visibility:hidden;left:-9999px;top:0;width:" + body.clientWidth + "px";
+          kids.slice(i + 1).forEach(function (k) { m.appendChild(k.cloneNode(true)); });
+          document.body.appendChild(m); var rest = m.offsetHeight + 8; document.body.removeChild(m);
+          h = Math.max(rem * 0.45, rem - rest);
+        }
+        node.style.height = Math.max(120, h) + "px"; body.appendChild(node);
+        force = !keep; pendingH2 = null; return;
       }
       if (node.tagName === "TABLE") {
         var thead = node.querySelector("thead"), rows = Array.prototype.slice.call(node.querySelectorAll("tbody > tr"));

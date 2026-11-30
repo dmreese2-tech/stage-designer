@@ -3,6 +3,12 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Plot PDF: no-fixtures, fixtures-only and per-batten focus pages
+- After the design plot, the Plot PDF now adds: a page with the set and pipes but no fixtures; a page with just the fixtures and battens and no beams or aim markers; and one page per batten (downstage first) showing only that batten's fixtures with their beams and aim pointers, with the set faded for reference, plus a focus table (channel, fixture, gel, position, aim, tilt, pan, notes).
+- Fixtures that are not on a batten get their own page. Set-piece numbering pages follow.
+- Export > Page setup has check boxes to include or leave out each of these.
+- Plots now share a page with their table where they fit.
+
 ## Print engine: page size, clean page breaks, same header and footer on every page
 - New **Export > Page setup...**: Letter, Legal, Tabloid, A4 or A3, landscape or portrait (default Letter landscape, remembered). The Plot PDF and Schedule PDF print on that paper.
 - Every page now has the same header (show, venue, designer, director, stage size, date, revision, paperwork name) and footer (logo, date, show | venue, Page X of Y).
