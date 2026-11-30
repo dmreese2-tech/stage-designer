@@ -2,6 +2,7 @@ import { beamInfo } from "./lighting.js";
 import { useState, useRef } from "react";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, SET_DEFS, LAYERS, MOUNTS } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
+import { isOpeningFlat, getOpening } from "./openings.js";
 // panels.jsx — properties, group-selection and underlay panels, plus the feet-inches input.
 // Controlled text field that accepts feet-and-inches. value is in feet; onCommit gets feet.
 export function FtInInput({ value, onCommit, width = 70, placeholder }) {
@@ -157,7 +158,7 @@ export function GroupPanel({ onRotate, ids, elements, onCopy, onDuplicate, onDel
 }
 
 // ── Properties panel content ──────────────────────────────────────────────
-export function PropsPanel({ onRotate, allEls, selEl, updateEl, battens, setElements, setSelected, selected, copySelected, pasteClipboard, duplicateSelected, hasClipboard, moveZ }) {
+export function PropsPanel({ shop, onRotate, allEls, selEl, updateEl, battens, setElements, setSelected, selected, copySelected, pasteClipboard, duplicateSelected, hasClipboard, moveZ }) {
     if (!selEl) return (
       <div style={{ padding:16, fontSize:11, color:COLORS.textDim, textAlign:"center", marginTop:20 }}>
         Select an element to edit its properties
@@ -220,6 +221,34 @@ export function PropsPanel({ onRotate, allEls, selEl, updateEl, battens, setElem
             Hang height {bi.height.toFixed(1)} ft · throw {bi.throwFt.toFixed(1)} ft{bi.angle ? ` · beam ≈ ${bi.dia.toFixed(1)} ft wide` : ""}{bi.aimed ? "" : " (no aim point set, assuming straight down)"}
           </div>); })()}
 
+        {isOpeningFlat(selEl) && (() => {
+          const op = getOpening(selEl, shop || {}), c = selEl.construction || {}, isDoor = selEl.type === "door_flat";
+          const setC = (k, v) => updateEl("construction", { ...c, [k]: v || undefined });
+          const inp = { width:70, background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"3px 5px", fontSize:11, fontFamily:"inherit" };
+          const sb = { flex:1, background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"5px 0", cursor:"pointer", fontSize:10, fontFamily:"inherit" };
+          const num = (lbl, key, val) => (
+            <div><div style={{ fontSize:9, color:COLORS.textDim }}>{lbl}</div>
+              <input type="number" min={1} step={0.5} value={c[key] ?? ""} placeholder={String(Math.round(val * 100) / 100)} onChange={e=>setC(key, +e.target.value)} style={inp}/></div>);
+          return (
+            <div style={{ marginBottom:8, padding:"8px", border:`1px solid ${COLORS.border}`, borderRadius:4 }}>
+              <div style={{ fontSize:9, color:COLORS.textDim, marginBottom:4, letterSpacing:1 }}>INSIDE OPENING (in)</div>
+              <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+                {num("Width", "openW", op.openW)}{num("Height", "openH", op.openH)}{!isDoor && num("Arch rise", "archRise", op.rise)}
+              </div>
+              <div style={{ fontSize:10, color: op.side < 3.5 ? COLORS.accent : COLORS.textDim, marginTop:5, lineHeight:1.4 }}>
+                {op.side < 0.5 ? "The opening fills the flat." : `${Math.round(op.side * 10) / 10}" of flat on each side.`}{op.side < 3.5 ? " Too narrow for a stile: widen the flat or narrow the opening." : ""} Opening is centred.
+              </div>
+              {isDoor && (<>
+                <div style={{ display:"flex", gap:4, marginTop:6 }}>
+                  <button style={sb} onClick={()=>updateEl("hinge", op.hinge === "left" ? "right" : "left")}>⇄ Hinge: {op.hinge}</button>
+                  <button style={sb} onClick={()=>updateEl("swing", op.swing === "down" ? "up" : "down")}>⇅ Flip swing side</button>
+                </div>
+                <label style={{ display:"flex", gap:6, alignItems:"center", fontSize:11, marginTop:6 }}>
+                  <input type="checkbox" checked={selEl.showSwing !== false} onChange={e=>updateEl("showSwing", e.target.checked ? undefined : false)}/> Show door swing
+                </label>
+              </>)}
+            </div>);
+        })()}
         {/* Width / Height (ft) — converted from internal px units, same pattern as Position */}
         {!isBatten && !isText && (
           <div style={{ marginBottom:8 }}>

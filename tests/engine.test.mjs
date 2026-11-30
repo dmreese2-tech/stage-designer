@@ -213,3 +213,20 @@ console.log("ALL PASS 3");
   assert.ok(/10'/.test(f.dims) || /120|10'-0/.test(f.dims), "flat uses el.height: "+f.dims);
 }
 console.log("ALL PASS 4");
+
+// Door / arch flat openings (shared by the plan, 3D and Build)
+{
+  const { getOpening } = await import("../src/openings.js");
+  const door = { type: "door_flat", w: 4, h: 80, height: 0 };   // 4' long (vertical on the plan), 4" thick = 0.2 ft
+  let o = getOpening(door, DEFAULT_SHOP);
+  assert.equal(o.len, 48); assert.equal(o.vertical, true);
+  assert.equal(DEFAULT_SHOP.doorW, 32, "shop door default is a 32 in door");
+  assert.equal(o.openW, 32); assert.equal(o.openH, 80); assert.equal(o.side, 8, "8 in of flat each side of a 32 in door in a 4' flat");
+  o = getOpening({ ...door, construction: { openW: 60 } }, DEFAULT_SHOP);
+  assert.equal(o.openW, 48, "opening can't be wider than the flat");
+  o = getOpening({ type: "arch_flat", w: 4, h: 120, construction: { openW: 36, openH: 84 } }, DEFAULT_SHOP);
+  assert.equal(o.arch, true); assert.equal(o.rise, 18, "default arch rise is half the width"); assert.equal(o.side, 18);
+  o = getOpening({ type: "arch_flat", w: 4, h: 120, construction: { openW: 36, openH: 40, archRise: 60 } }, DEFAULT_SHOP);
+  assert.equal(o.rise, 34, "rise leaves 6 in of straight leg, as the Build dialog does");
+  console.log("ALL PASS openings");
+}
