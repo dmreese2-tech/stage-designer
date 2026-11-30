@@ -1,4 +1,4 @@
-import LOGO_SVG from "./assets/logos/stage-designer-lockup-color.svg?raw";
+import LOGO_SVG from "./printLogo.js";
 import { GRID, GEL_PRESETS, FIXTURE_DEFS, SET_DEFS } from "./constants.js";
 import { fmtTrim } from "./units.js";
 import { battenGroups, plotPagePlan, focusRow } from "./plotPages.js";

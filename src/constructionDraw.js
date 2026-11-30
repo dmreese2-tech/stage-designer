@@ -1,4 +1,5 @@
 // constructionDraw.js — SVG drawings + print-ready HTML for construction output (pure string builders).
+import { buildPrintDoc, getPrintSettings } from "./printDoc.js";
 import { ftIn, TEMPLATE_LABELS, BUILD_STAGES, stageProgress } from "./construction.js";
 
 const INK = "#222", WOOD = "#ecd9b0", FACE = "#f6efe0", DASH = "#8a8a8a";
@@ -313,67 +314,50 @@ export function boardBarHTML(b) {
 
 // ── print document ──────────────────────────────────────────────────────────
 export function printHTML(result, plan, shop, info = {}) {
-  const now = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-  const title = esc(info.title || "Untitled Production");
-  const block = (sheetName, sub) => `
-  <div class="tb"><div class="tbm"><div class="sh"><h1>${title}</h1><div class="sub">${esc(info.venue || "")}</div></div>
-  <div class="rt"><div class="k">${esc(sub)}</div><div class="big">${esc(sheetName)}</div></div></div>
-  <div class="meta"><div><span>Designer</span>${esc(info.designer || "—")}</div><div><span>Director</span>${esc(info.director || "—")}</div><div><span>Date</span>${now}</div><div><span>Revision</span>${esc(info.revision || "1")}</div></div></div>`;
   const partsTable = (pc) => `<table><thead><tr><th>Part</th><th>Name</th><th>Material</th><th>Qty</th><th>Length / Size</th><th>Notes</th></tr></thead><tbody>${
     pc.lumber.map((p) => `<tr><td class="c"><b>${p.letter}</b></td><td>${esc(p.name)}</td><td>${esc(p.material)}</td><td class="c">${p.qty}</td><td>${ftIn(p.len)}</td><td>${esc(p.note)}</td></tr>`).join("") +
     pc.sheets.map((p) => `<tr><td class="c"><b>${p.letter}</b></td><td>${esc(p.name)}</td><td>${esc(p.material)}</td><td class="c">${p.qty}</td><td>${ftIn(p.w)} × ${ftIn(p.h)}</td><td>${esc(p.note)}</td></tr>`).join("") +
     pc.misc.map((m) => `<tr><td class="c">—</td><td>${esc(m.name)}</td><td>hardware / finish</td><td class="c">${m.qty}</td><td>${esc(m.unit)}</td><td>${esc(m.note)}</td></tr>`).join("")
   }</tbody></table>`;
-  const pieceSheets = result.pieces.map((pc) => `
-  <section class="page">${block(`${pc.id} · ${esc(pc.name)}`, TEMPLATE_LABELS[pc.template])}
+  const sections = [];
+  result.pieces.forEach((pc) => {
+    sections.push({ doc: `${pc.id} · ${pc.name}`, sub: TEMPLATE_LABELS[pc.template] || "", html: `
     <div class="dims">${esc(pc.dims)}</div>
     ${pc.warnings.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join("")}
     <div class="draw">${svgPiece(pc)}</div>
     ${partsTable(pc)}
-    <ul class="notes">${pc.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
-  </section>
-  ${pc.steps.length ? `<section class="page">${block(`${pc.id} · assembly`, "Build steps")}
+    <ul class="notes">${pc.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` });
+    if (pc.steps.length) sections.push({ doc: `${pc.id} · assembly`, sub: "Build steps", html: `
     ${boxes3D(pc).length ? `<div class="draw">${svgIso(pc, { explode: true, labels: true, w: 440 })}</div><div class="cap">Exploded view (illustrative — dimensions are on the drawing sheet)</div>` : ""}
-    <div class="steps">${stepFigures(pc).map((s) => `<div class="step"><div class="sn">${s.n}</div><div class="st">${esc(s.text)}</div>${s.svg ? `<div class="sf">${s.svg}</div>` : ""}</div>`).join("")}</div>
-  </section>` : ""}`).join("");
-  const statusPage = `<section class="page">${block("BUILD STATUS", "Shop checklist")}
+    <div class="steps" data-split>${stepFigures(pc).map((s) => `<div class="step"><div class="sn">${s.n}</div><div class="st">${esc(s.text)}</div>${s.svg ? `<div class="sf">${s.svg}</div>` : ""}</div>`).join("")}</div>` });
+  });
+  const statusPage = { doc: "BUILD STATUS", sub: "Shop checklist", html: `
     <table><thead><tr><th>Piece</th><th>Name</th><th>Size</th>${BUILD_STAGES.map(([, l]) => `<th class="c">${l}</th>`).join("")}</tr></thead><tbody>
     ${result.pieces.map((pc) => `<tr><td><b>${pc.id}</b></td><td>${esc(pc.name)}</td><td>${esc(pc.dims)}</td>${BUILD_STAGES.map(([k]) => `<td class="c">${pc.el.construction?.stages?.[k] ? "☑" : "☐"}</td>`).join("")}</tr>`).join("")}
     </tbody></table>
-    <p class="note">${result.pieces.filter((pc) => stageProgress(pc.el) === BUILD_STAGES.length).length} of ${result.pieces.length} pieces fully built and installed.</p>
-  </section>`;
-  const cutPage = `<section class="page">${block("CUT LIST", "Stock plan")}
+    <p class="note">${result.pieces.filter((pc) => stageProgress(pc.el) === BUILD_STAGES.length).length} of ${result.pieces.length} pieces fully built and installed.</p>` };
+  const cutPage = { doc: "CUT LIST", sub: "Stock plan", html: `
     ${plan.lumber.map((l) => `<h2>${esc(l.material)} — ${Object.entries(l.byStock).sort((a, b) => a[0] - b[0]).map(([s, n]) => `${n} × ${s}'`).join(", ")} <small>(waste ${l.wastePct}%)</small></h2>
       ${l.boards.map((b, i) => `<div class="board"><div class="bl">#${i + 1} · ${b.stock}'</div>${boardBarHTML(b)}</div>`).join("")}
       ${l.bad.length ? `<div class="warn">⚠ ${l.bad.length} part(s) longer than the longest stock: ${l.bad.map((p) => p.pieceId + p.letter + " " + ftIn(p.len)).join(", ")}</div>` : ""}`).join("")}
-    ${plan.sheets.map((s) => `<h2>${esc(s.material)} — ${s.count} sheet(s) <small>(${s.utilPct}% used)</small></h2><div class="sheets">${s.sheets.map((sh, i) => `<figure>${svgSheetLayout(sh, shop)}<figcaption>Sheet ${i + 1}</figcaption></figure>`).join("")}</div>`).join("")}
-  </section>`;
-  const buy = `<section class="page">${block("BUY LIST", "Materials")}
+    ${plan.sheets.map((s) => `<h2>${esc(s.material)} — ${s.count} sheet(s) <small>(${s.utilPct}% used)</small></h2><div class="sheets" data-split>${s.sheets.map((sh, i) => `<figure>${svgSheetLayout(sh, shop)}<figcaption>Sheet ${i + 1}</figcaption></figure>`).join("")}</div>`).join("")}` };
+  const buy = { doc: "BUY LIST", sub: "Materials", html: `
     <table><thead><tr><th>Material</th><th>Stock</th><th>Qty</th><th>Cost</th></tr></thead><tbody>
     ${plan.lumber.map((l) => Object.entries(l.byStock).sort((a, b) => a[0] - b[0]).map(([s, n]) => `<tr><td>${esc(l.material)}</td><td>${s}'</td><td class="c">${n}</td><td>${l.cost != null ? "$" + ((l.cost * n * s) / l.totalFt).toFixed(2) : "—"}</td></tr>`).join("")).join("")}
     ${plan.sheets.map((s) => `<tr><td>${esc(s.material)}</td><td>${shop.sheetW / 12}'×${shop.sheetL / 12}' sheet</td><td class="c">${s.count}</td><td>${s.cost != null ? "$" + s.cost.toFixed(2) : "—"}</td></tr>`).join("")}
     ${plan.misc.map((m) => `<tr><td>${esc(m.name)}</td><td>${esc(m.unit)}</td><td class="c">${m.qty}</td><td>—</td></tr>`).join("")}
     </tbody></table>
     ${plan.cost ? `<p class="tot">Estimated lumber + sheet cost: <b>$${plan.cost.toFixed(2)}</b></p>` : `<p class="note">Enter prices under Shop Standards to see a cost estimate.</p>`}
-    ${result.others.length ? `<h2>Not generated</h2><ul>${result.others.map((o) => `<li>${esc(o.el.label || o.el.type)} — ${esc(o.reason)}</li>`).join("")}</ul>` : ""}
-  </section>`;
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Construction — ${title}</title><style>
-  *{box-sizing:border-box;margin:0;padding:0} body{font-family:"Helvetica Neue",Arial,sans-serif;font-size:10pt;color:#111;background:#fff}
-  .page{width:8.5in;min-height:10in;padding:.4in;page-break-after:always;margin:0 auto}
-  .tb{border:2px solid #222;margin-bottom:12px}.tbm{display:flex;border-bottom:1px solid #222}.sh{flex:1;padding:8px 12px;border-right:1px solid #222}
-  .sh h1{font-size:15pt;font-weight:900}.sub{font-size:9pt;color:#555}.rt{padding:8px 12px;text-align:right;min-width:190px}.k{font-size:7pt;text-transform:uppercase;color:#888}.big{font-size:15pt;font-weight:900}
-  .meta{display:flex}.meta div{padding:4px 10px;border-right:1px solid #222;font-size:9pt;font-weight:700}.meta div:last-child{border:0}.meta span{display:block;font-size:6.5pt;text-transform:uppercase;color:#888;font-weight:400}
-  .dims{font-size:11pt;font-weight:700;margin:4px 0 8px}.draw{display:flex;justify-content:center;margin:6px 0 12px}.draw svg{max-height:5in}
-  table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:8px 0}th{background:#222;color:#fff;padding:4px 6px;font-size:7.5pt;text-align:left}td{border:1px solid #ccc;padding:3px 6px}.c{text-align:center}
-  .warn{background:#fff3cd;border:1px solid #e0b000;padding:4px 8px;margin:4px 0;font-size:9pt}.notes{margin:6px 0 0 18px;font-size:9pt}
-  h2{font-size:10pt;margin:14px 0 6px;border-bottom:2px solid #222}h2 small{font-weight:400;color:#666}
-  .board{display:flex;align-items:center;gap:6px;margin:3px 0}.bl{width:52px;font-size:8pt}.board>div:last-child{flex:1}
-  .sheets{display:flex;flex-wrap:wrap;gap:10px}figure{text-align:center;font-size:8pt}
-  .cap{text-align:center;font-size:8pt;color:#666;margin-bottom:8px}
-  .steps{display:grid;grid-template-columns:1fr 1fr;gap:10px}.step{border:1px solid #bbb;padding:6px 8px;break-inside:avoid;position:relative;padding-left:30px}
-  .sn{position:absolute;left:6px;top:6px;width:18px;height:18px;border-radius:9px;background:#222;color:#fff;font-size:9pt;font-weight:700;text-align:center;line-height:18px}.st{font-size:9pt;margin-bottom:4px}.sf svg{width:100%;height:auto}
-  .tot{margin-top:10px;font-size:11pt}.note{margin-top:10px;color:#666;font-size:9pt}
-  .pb{position:fixed;top:10px;right:10px;background:#CC8530;color:#1D2127;border:0;padding:9px 18px;border-radius:6px;font-weight:700;cursor:pointer}
-  @media print{.pb{display:none}.page{width:100%;min-height:auto}}
-  </style></head><body><button class="pb" onclick="window.print()">Print / Save PDF</button>${pieceSheets}${cutPage}${buy}${statusPage}</body></html>`;
+    ${result.others.length ? `<h2>Not generated</h2><ul>${result.others.map((o) => `<li>${esc(o.el.label || o.el.type)} — ${esc(o.reason)}</li>`).join("")}</ul>` : ""}` };
+  sections.push(cutPage, buy, statusPage);
+  const settings = getPrintSettings();
+  const css = `
+  .dims{font-size:11pt;font-weight:700;margin:2px 0 6px}.draw{display:flex;justify-content:center;margin:4px 0 10px}.draw svg{max-height:${settings.orient === "landscape" ? 3.4 : 5}in;max-width:100%}
+  .c{text-align:center}.warn{background:#fff3cd;border:1px solid #e0b000;padding:4px 8px;margin:4px 0;font-size:9pt}.notes{margin:6px 0 0 18px;font-size:9pt}
+  h2 small{font-weight:400;color:#666}.board{display:flex;align-items:center;gap:6px;margin:3px 0}.bl{width:52px;font-size:8pt}.board>div:last-child{flex:1}
+  .sheets{display:flex;flex-wrap:wrap;gap:10px}figure{text-align:center;font-size:8pt}.cap{text-align:center;font-size:8pt;color:#666;margin-bottom:8px}
+  .steps{display:grid;grid-template-columns:repeat(${settings.orient === "landscape" ? 3 : 2},1fr);gap:10px}.step{border:1px solid #bbb;padding:6px 8px;position:relative;padding-left:30px}
+  .sn{position:absolute;left:6px;top:6px;width:18px;height:18px;border-radius:9px;background:#222;color:#fff;font-size:9pt;font-weight:700;text-align:center;line-height:18px}.st{font-size:9pt;margin-bottom:4px}.sf{display:flex;justify-content:center}.sf svg{width:auto;max-width:100%;height:auto;max-height:${settings.orient === "landscape" ? 2.3 : 3}in}
+  .tot{margin-top:10px;font-size:11pt}.note{margin-top:10px;color:#666;font-size:9pt}`;
+  return buildPrintDoc({ title: "Construction", sections, projectInfo: info, logo: info.logo || "", settings, css });
 }

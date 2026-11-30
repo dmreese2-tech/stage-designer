@@ -105,7 +105,7 @@ p = buildAll([S("p","platform",8,4,{elevation:24})], shop, G).pieces[0];
 assert.ok(boxes3D(p).length > 12); assert.ok(svgIso(p,{explode:true,labels:true}).includes("<polygon"));
 const figs = stepFigures(p); assert.equal(figs.length,p.steps.length); assert.ok(figs.some(f=>f.svg));
 const doc = printHTML(buildAll([S("a","flat",0.2,4),S("p","platform",8,4,{elevation:24}),S("t","triangle",8,6,{elevation:24})],shop,G), plan, shop, {title:"T"});
-assert.ok(doc.includes("BUILD STATUS") && doc.includes("Exploded view"));
+assert.ok(doc.includes("BUILD STATUS") && doc.includes("Exploded view") && doc.includes("@page"));
 
 // ── round 4 templates ──
 // curved flat: chord 8 ft, depth 2 ft -> R = (48^2... ) check geometry

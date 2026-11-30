@@ -3,6 +3,8 @@ import { useState, useMemo } from "react";
 import { COLORS, FIXTURE_DEFS, GRID, FONT_UI } from "./constants.js";
 import { DEFAULT_HEIGHT_IN, stageOutline } from "./stage.js";
 import { Btn } from "./ui.jsx";
+import LOGO_SVG from "./printLogo.js";
+import { buildPrintDoc, openPrintDoc, getPrintSettings } from "./printDoc.js";
 import { WsFrame } from "./layout.jsx";
 import { gelHex, trimFt, isFixture, specOf, loadSummary, colourCuts, equipmentKey, autoNumberChannels, autoAddress, patchConflicts, patchCSV, beamInfo, mountHeightFt, sectionAxis } from "./lighting.js";
 
@@ -154,9 +156,8 @@ function MagicSheet({ lights, stageW, stageH, venue = {}, projectInfo }) {
   const W = (maxX - minX) * S + PAD * 2, H = (maxY - minY) * S + TOP + BOT;
   const print = () => {
     const svg = document.getElementById("magic-sheet-svg"); if (!svg) return;
-    const w = window.open("", "_blank"); if (!w) return;
-    w.document.write(`<html><head><title>Magic sheet</title><style>body{margin:16px;font-family:sans-serif}@page{size:landscape;margin:12mm}svg{width:100%;height:auto}</style></head><body><h3 style="margin:0 0 8px">${(projectInfo?.title || "Untitled").replace(/</g, "&lt;")} — Magic sheet</h3>${svg.outerHTML}</body></html>`);
-    w.document.close(); setTimeout(() => w.print(), 300);
+    openPrintDoc(buildPrintDoc({ title: "Magic sheet", projectInfo, stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(),
+      sections: [{ doc: "MAGIC SHEET", sub: "Channels by focus", html: `<div class="plotfit"><div class="plot-frame" style="background:#fff">${svg.outerHTML}</div></div>` }] }));
   };
   if (!lights.length) return <div style={{ color: COLORS.textDim, padding: 30, textAlign: "center" }}>No lighting fixtures in the plot yet.</div>;
   return (<>
