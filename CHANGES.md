@@ -3,6 +3,9 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Fixed: side section was drawn backwards
+- Paperwork > Side section drew upstage on the right and downstage on the left, although the labels and caption said the opposite. Battens, fixtures and set pieces now sit where they are: the upstage wall at the left, the downstage edge at the right, as seen from stage right.
+
 ## Fixture colour ring on the plan
 - Every lighting symbol on the plan now has a ring in its fixture type's colour (ellipsoidal yellow, fresnel blue, PAR orange, LED wash purple, and so on), the same colour as the band on the 3D model. When a gel colours the symbol, the ring still shows the type. The PDF export gets it too.
 

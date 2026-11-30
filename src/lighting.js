@@ -182,3 +182,10 @@ export function patchCSV(elements, label) {
   });
   return rows.map((r) => r.map(q).join(",")).join("\n");
 }
+
+// Horizontal axis of the side elevation in the paperwork (looking from stage right, so downstage is on the RIGHT):
+// plan y = 0 is the upstage wall and sits at the left; plan y = stageH is the downstage edge at the right.
+export function sectionAxis(stageH, width, padL = 30, padR = 20) {
+  const sx = (width - padL - padR) / stageH;
+  return { sx, X: (yFt) => padL + yFt * sx };
+}
