@@ -12,6 +12,7 @@ import { useViewport } from "./layout.jsx";
 import { stageOutline, DEFAULT_HEIGHT_IN } from "./stage.js";
 import { isOpeningFlat, getOpening } from "./openings.js";
 import { buildFixture } from "./fixtures3d.js";
+import { hasFurniture, buildFurniture } from "./furniture3d.js";
 import { isFixture, mountHeightFt, specOf, gelHex, trimFt, AIM_HEIGHT_FT, DEFAULT_HANG_FT } from "./lighting.js";
 
 const ft = (px) => px / GRID;
@@ -55,6 +56,12 @@ function buildSetPiece(el, shop) {
       const leaf = addEdges(new THREE.Mesh(new THREE.BoxGeometry(ow - 0.06, oh - 0.04, 1.75 / 12), mat("#8a7060")));
       leaf.position.set(cx, elev + oh / 2, 0); leaf.userData.blocker = true; inner.add(leaf);
     }
+  } else if (hasFurniture(el.type)) {
+    // furniture, columns, windows and swing doors; a window's sill keeps the 3 ft it always had on top of any elevation
+    const base = elev + (el.type === "window" ? 3 : 0);
+    buildFurniture(el.type, { W: Math.max(W, 0.05), D: Math.max(D, 0.05), hIn, color }).forEach((m) => {
+      m.position.y += base; if (!m.userData.noEdges) addEdges(m); m.userData.blocker = !m.userData.glass; g.add(m);
+    });
   } else if (el.type === "curved_flat") {
     const R = (W * W / 4 + D * D) / (2 * Math.max(D, 0.05)), a = Math.asin(Math.min(1, W / (2 * R))), h = hIn / 12;
     const geo = new THREE.CylinderGeometry(R, R, h, 40, 1, true, Math.PI - a, 2 * a);
