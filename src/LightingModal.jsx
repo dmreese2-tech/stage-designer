@@ -1,7 +1,7 @@
 // LightingModal.jsx — lighting paperwork: patch, load vs batten capacity, power, colour cut list, equipment key, CSV export.
 import { useState, useMemo } from "react";
 import { COLORS, FIXTURE_DEFS, GRID, FONT_UI } from "./constants.js";
-import { DEFAULT_HEIGHT_IN } from "./stage.js";
+import { DEFAULT_HEIGHT_IN, stageOutline } from "./stage.js";
 import { Btn } from "./ui.jsx";
 import { WsFrame } from "./layout.jsx";
 import { gelHex, trimFt, isFixture, specOf, loadSummary, colourCuts, equipmentKey, autoNumberChannels, autoAddress, patchConflicts, patchCSV, beamInfo, mountHeightFt, sectionAxis } from "./lighting.js";
@@ -10,7 +10,7 @@ const th = { textAlign: "left", padding: "4px 8px", fontSize: 10, color: COLORS.
 const td = { padding: "4px 8px", fontSize: 11, borderBottom: `1px solid ${COLORS.border}33` };
 const label = (l) => FIXTURE_DEFS[l.type]?.label || l.type;
 
-export default function LightingModal({ stageW = 36, stageH = 27, elements, setElements, projectInfo, onClose }) {
+export default function LightingModal({ stageW = 36, stageH = 27, venue = {}, elements, setElements, projectInfo, onClose }) {
   const [tab, setTab] = useState("patch");
   const [volts, setVolts] = useState(120);
   const lights = useMemo(() => elements.filter(isFixture).sort((a, b) => (a.channel || 9999) - (b.channel || 9999)), [elements]);
@@ -85,7 +85,7 @@ export default function LightingModal({ stageW = 36, stageH = 27, elements, setE
             </table></div>
             <div style={{ fontSize: 10, color: COLORS.textDim, marginTop: 8 }}>Set each fixture's aim point on the plot (Properties). Distances are measured from the centre line and from the downstage edge of the stage rectangle. Stage right is the actor's right, facing the audience.</div>
           </>)}
-          {tab === "magic" && <MagicSheet lights={lights} stageW={stageW} stageH={stageH} projectInfo={projectInfo} />}
+          {tab === "magic" && <MagicSheet lights={lights} stageW={stageW} stageH={stageH} venue={venue} projectInfo={projectInfo} />}
           {tab === "section" && <SectionView elements={elements} stageW={stageW} stageH={stageH} />}
           {tab === "key" && (
             <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -127,8 +127,8 @@ function SectionView({ elements, stageW, stageH }) {
 
 // Magic sheet: a plan view of the stage where each channel is a coloured tag sitting where its light lands
 // (aim point, or the fixture's own position when no aim is set). Tags that land close together stack.
-function MagicSheet({ lights, stageW, stageH, projectInfo }) {
-  const S = 24, W = stageW * S + 40, H = stageH * S + 56, ox = 20, oy = 36;
+function MagicSheet({ lights, stageW, stageH, venue = {}, projectInfo }) {
+  const S = 24;
   const hexLum = (h) => { const n = parseInt((h || "#ffffff").slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
   const clusters = [];
   lights.forEach((l) => {
@@ -141,9 +141,17 @@ function MagicSheet({ lights, stageW, stageH, projectInfo }) {
   clusters.forEach((g) => {
     const cx = g.x / g.items.length, cy = g.y / g.items.length, per = 3;
     g.items.forEach((l, i) => { const col = i % per, row = Math.floor(i / per), n = Math.min(per, g.items.length - row * per);
-      tags.push({ l, x: ox + cx * S + (col - (n - 1) / 2) * 33, y: oy + cy * S + row * 22 }); });
+      tags.push({ l, x: cx * S + (col - (n - 1) / 2) * 33, y: cy * S + row * 22 }); });
   });
   const noAim = lights.filter((l) => !l.aim).length;
+  // Drawing bounds: the whole stage outline (apron included) plus every tag, so nothing is clipped.
+  const outline = stageOutline(venue, stageW, stageH).map(([px, py]) => [px / GRID, py / GRID]);
+  const PAD = 20, TOP = 36, BOT = 30;
+  let minX = 0, maxX = stageW, minY = 0, maxY = stageH;
+  outline.forEach(([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
+  tags.forEach((t) => { minX = Math.min(minX, (t.x - 18) / S); maxX = Math.max(maxX, (t.x + 18) / S); minY = Math.min(minY, (t.y - 12) / S); maxY = Math.max(maxY, (t.y + 12) / S); });
+  const ox = PAD - minX * S, oy = TOP - minY * S;
+  const W = (maxX - minX) * S + PAD * 2, H = (maxY - minY) * S + TOP + BOT;
   const print = () => {
     const svg = document.getElementById("magic-sheet-svg"); if (!svg) return;
     const w = window.open("", "_blank"); if (!w) return;
@@ -161,12 +169,12 @@ function MagicSheet({ lights, stageW, stageH, projectInfo }) {
         <text x={ox} y={20} fontSize={12} fontFamily="sans-serif" fill="#111">Stage right</text>
         <text x={ox + stageW * S / 2} y={20} fontSize={12} fontFamily="sans-serif" fill="#111" textAnchor="middle">Upstage</text>
         <text x={ox + stageW * S} y={20} fontSize={12} fontFamily="sans-serif" fill="#111" textAnchor="end">Stage left</text>
-        <text x={ox + stageW * S / 2} y={H - 6} fontSize={12} fontFamily="sans-serif" fill="#111" textAnchor="middle">Downstage / audience</text>
-        <rect x={ox} y={oy} width={stageW * S} height={stageH * S} fill="#f4f1e8" stroke="#555" strokeWidth={1.5} />
+        <text x={ox + stageW * S / 2} y={H - 8} fontSize={12} fontFamily="sans-serif" fill="#111" textAnchor="middle">Downstage / audience</text>
+        <polygon points={outline.map(([x, y]) => `${ox + x * S},${oy + y * S}`).join(" ")} fill="#f4f1e8" stroke="#555" strokeWidth={1.5} />
         {Array.from({ length: Math.floor(stageW / 5) }, (_, i) => (i + 1) * 5).map((f) => <line key={"v" + f} x1={ox + f * S} x2={ox + f * S} y1={oy} y2={oy + stageH * S} stroke="#d8d4c4" strokeDasharray="3 4" />)}
         {Array.from({ length: Math.floor(stageH / 5) }, (_, i) => (i + 1) * 5).map((f) => <line key={"h" + f} y1={oy + f * S} y2={oy + f * S} x1={ox} x2={ox + stageW * S} stroke="#d8d4c4" strokeDasharray="3 4" />)}
         <line x1={ox + stageW * S / 2} x2={ox + stageW * S / 2} y1={oy} y2={oy + stageH * S} stroke="#999" strokeDasharray="8 4" />
-        {tags.map(({ l, x, y }) => { const col = gelHex(l.gelCode), dark = hexLum(col) < 0.55; return (
+        {tags.map(({ l, x: tx, y: ty }) => { const x = ox + tx, y = oy + ty, col = gelHex(l.gelCode), dark = hexLum(col) < 0.55; return (
           <g key={l.id}><rect x={x - 15} y={y - 9} width={30} height={18} rx={4} fill={col} stroke="#222" strokeWidth={1} />
             <text x={x} y={y + 4} fontSize={11} fontWeight="bold" fontFamily="sans-serif" textAnchor="middle" fill={dark ? "#fff" : "#111"}>{l.channel ?? "?"}</text></g>); })}
       </svg>

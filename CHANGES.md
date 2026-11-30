@@ -3,6 +3,10 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Magic sheet no longer cuts off fixtures aimed past downstage
+- The sheet now grows to include the whole stage outline (curved apron and recess included) and every channel tag, so lights focused onto the apron or into the house are no longer clipped.
+- It draws the real stage shape instead of a plain rectangle, and the "Downstage / audience" label sits below the lowest tag.
+
 ## Fixed: side section was drawn backwards
 - Paperwork > Side section drew upstage on the right and downstage on the left, although the labels and caption said the opposite. Battens, fixtures and set pieces now sit where they are: the upstage wall at the left, the downstage edge at the right, as seen from stage right.
 
