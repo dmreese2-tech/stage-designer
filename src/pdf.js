@@ -1,6 +1,7 @@
 import LOGO_SVG from "./assets/logos/stage-designer-lockup-color.svg?raw";
 import { GRID, GEL_PRESETS, FIXTURE_DEFS, SET_DEFS } from "./constants.js";
 import { fmtTrim } from "./units.js";
+import { buildPrintDoc, openPrintDoc, getPrintSettings } from "./printDoc.js";
 // pdf.js — print-to-PDF documents (instrument schedule and design plot). Pure string builders, no server.
 // ── PDF generation (pure JS, no server) ──────────────────────────────────────
 export function generateInstrumentSchedulePDF(elements, stageW, stageH, projectInfo) {
@@ -62,101 +63,23 @@ export function generateInstrumentSchedulePDF(elements, stageW, stageH, projectI
       </tr>`;
   }).join("");
 
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Instrument Schedule — ${projectInfo.title || "Stage Design"}</title>
-<style>
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:"Helvetica Neue",Arial,sans-serif; font-size:10pt; color:#111; background:#fff; }
-  .page { width:11in; padding:0.5in; }
-  @media print { .page { width:100%; padding:0.4in; } .no-print{display:none} }
-
-  /* Title block */
-  .title-block { border:2px solid #222; margin-bottom:16px; }
-  .title-main { display:flex; border-bottom:1px solid #222; }
-  .title-main .show { flex:1; padding:10px 12px; border-right:1px solid #222; }
-  .title-main .show h1 { font-size:18pt; font-weight:900; letter-spacing:1px; }
-  .title-main .show .sub { font-size:10pt; color:#555; margin-top:2px; }
-  .title-meta { display:flex; }
-  .meta-cell { padding:6px 12px; border-right:1px solid #222; min-width:140px; }
-  .meta-cell:last-child { border-right:none; }
-  .meta-cell .key { font-size:7pt; text-transform:uppercase; letter-spacing:1px; color:#888; }
-  .meta-cell .val { font-size:10pt; font-weight:bold; }
-
-  /* Section headers */
-  h2 { font-size:11pt; font-weight:900; text-transform:uppercase; letter-spacing:1.5px;
-       border-bottom:2px solid #222; padding-bottom:4px; margin:20px 0 10px; }
-
-  /* Tables */
-  table { width:100%; border-collapse:collapse; font-size:8.5pt; margin-bottom:20px; }
-  th { background:#222; color:#fff; padding:5px 7px; font-size:7.5pt; text-transform:uppercase; letter-spacing:0.5px; border:1px solid #222; }
-  td { padding:4px 7px; border:1px solid #ccc; vertical-align:middle; }
-  tr:nth-child(even) td { background:#f8f8f8; }
-  tr:hover td { background:#fff8e8; }
-
-  /* Stage summary box */
-  .summary { display:flex; gap:16px; margin-bottom:20px; }
-  .stat { border:1px solid #ddd; border-radius:4px; padding:8px 14px; text-align:center; min-width:100px; }
-  .stat .n { font-size:20pt; font-weight:900; color:#222; }
-  .stat .k { font-size:7.5pt; text-transform:uppercase; letter-spacing:0.5px; color:#888; margin-top:2px; }
-
-  .gel-legend { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
-  .gel-chip { display:flex; align-items:center; gap:5px; padding:3px 8px; border:1px solid #ddd; border-radius:3px; font-size:8pt; }
-  .gel-dot { width:14px; height:14px; border-radius:50%; border:1px solid #555; }
-
-  .print-btn { position:fixed; top:12px; right:12px; background:#CC8530; color:#1D2127; border:none;
-               padding:10px 20px; border-radius:6px; font-size:11pt; cursor:pointer; font-weight:bold; z-index:999; }
-  .print-btn:hover { background:#c03050; }
-  footer { margin-top:24px; font-size:7.5pt; color:#888; border-top:1px solid #ddd; padding-top:8px; display:flex; justify-content:space-between; }
-</style>
-</head>
-<body>
-<button class="print-btn no-print" onclick="window.print()">Print / Save PDF</button>
-<div class="page">
-
-  <!-- TITLE BLOCK -->
-  <div class="title-block">
-    <div class="title-main">
-      <div class="show">
-        <h1>${projectInfo.title || "UNTITLED PRODUCTION"}</h1>
-        <div class="sub">${projectInfo.venue || ""}</div>
-      </div>
-      <div style="padding:10px 14px;text-align:right;min-width:200px">
-        <div style="font-size:7.5pt;text-transform:uppercase;color:#888">Instrument Schedule</div>
-        <div style="font-size:22pt;font-weight:900">PLOT</div>
-      </div>
-    </div>
-    <div class="title-meta">
-      <div class="meta-cell"><div class="key">Designer</div><div class="val">${projectInfo.designer || "—"}</div></div>
-      <div class="meta-cell"><div class="key">Director</div><div class="val">${projectInfo.director || "—"}</div></div>
-      <div class="meta-cell"><div class="key">Stage Size</div><div class="val">${stageW}' × ${stageH}'</div></div>
-      <div class="meta-cell"><div class="key">Date</div><div class="val">${now}</div></div>
-      <div class="meta-cell"><div class="key">Revision</div><div class="val">${projectInfo.revision || "1"}</div></div>
-    </div>
-  </div>
-
-  <!-- SUMMARY STATS -->
+  const gels = [...new Set(fixtures.map(f=>f.gelCode).filter(Boolean))];
+  const scheduleHtml = `
   <div class="summary">
     <div class="stat"><div class="n">${fixtures.length}</div><div class="k">Total Fixtures</div></div>
     <div class="stat"><div class="n">${battens.length}</div><div class="k">Battens</div></div>
     <div class="stat"><div class="n">${fixtures.filter(f=>f.channel).length}</div><div class="k">Channels Used</div></div>
-    <div class="stat"><div class="n">${[...new Set(fixtures.map(f=>f.gelCode).filter(Boolean))].length}</div><div class="k">Gel Colors</div></div>
+    <div class="stat"><div class="n">${gels.length}</div><div class="k">Gel Colors</div></div>
     <div class="stat"><div class="n">${[...new Set(fixtures.map(f=>f.type))].length}</div><div class="k">Fixture Types</div></div>
   </div>
-
-  <!-- GEL LEGEND -->
-  ${fixtures.some(f=>f.gelCode) ? `
+  ${gels.length ? `
   <h2>Gel Color Legend</h2>
   <div class="gel-legend">
-    ${[...new Set(fixtures.map(f=>f.gelCode).filter(Boolean))].map(code => {
+    ${gels.map(code => {
       const gel = GEL_PRESETS.find(g=>g.code===code) || {code,name:"Custom",hex:"#888"};
       return `<div class="gel-chip"><div class="gel-dot" style="background:${gel.hex}"></div><strong>${gel.code}</strong> — ${gel.name}</div>`;
     }).join("")}
   </div>` : ""}
-
-  <!-- INSTRUMENT SCHEDULE -->
   <h2>Instrument Schedule</h2>
   <table>
     <thead>
@@ -167,28 +90,18 @@ export function generateInstrumentSchedulePDF(elements, stageW, stageH, projectI
     </thead>
     <tbody>${tableRows || '<tr><td colspan="10" style="text-align:center;color:#888;padding:20px">No lighting fixtures in plot</td></tr>'}</tbody>
   </table>
-
-  <!-- BATTEN SCHEDULE -->
   ${battens.length > 0 ? `
   <h2>Batten / Pipe Schedule</h2>
   <table>
     <thead><tr><th>Name</th><th>Position (SR→SL)</th><th>Depth from DS</th><th>Trim Height</th><th>Fixtures</th></tr></thead>
     <tbody>${battenRows}</tbody>
-  </table>` : ""}
+  </table>` : ""}`;
 
-  <footer>
-    <span style="display:flex;align-items:center;gap:10px"><span style="width:150px;display:inline-block">${LOGO_SVG}</span>Generated ${now}</span>
-    <span>${projectInfo.title || "Untitled Production"} | ${projectInfo.venue || ""}</span>
-  </footer>
-</div>
-</body>
-</html>`;
-
-  const win = window.open("", "_blank");
-  if (win) {
-    win.document.write(html);
-    win.document.close();
-  }
+  const html = buildPrintDoc({
+    title: "Instrument Schedule", projectInfo, stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(), now,
+    sections: [{ doc: "INSTRUMENT SCHEDULE", sub: "Lighting", html: scheduleHtml }],
+  });
+  openPrintDoc(html);
 }
 
 // ── Design plot PDF (visual stage/lighting/set layout) ───────────────────────
@@ -310,118 +223,30 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
     </tbody>
   </table>` : "";
 
-  const titleBlock = (heading, subheading) => `
-  <div class="title-block">
-    <div class="title-main">
-      <div class="show">
-        <h1>${esc(projectInfo.title || "UNTITLED PRODUCTION")}</h1>
-        <div class="sub">${esc(projectInfo.venue || "")}</div>
-      </div>
-      <div style="padding:10px 14px;text-align:right;min-width:200px">
-        <div style="font-size:7.5pt;text-transform:uppercase;color:#888">${subheading}</div>
-        <div style="font-size:22pt;font-weight:900">${heading}</div>
-      </div>
-    </div>
-    <div class="title-meta">
-      <div class="meta-cell"><div class="key">Designer</div><div class="val">${esc(projectInfo.designer || "—")}</div></div>
-      <div class="meta-cell"><div class="key">Director</div><div class="val">${esc(projectInfo.director || "—")}</div></div>
-      <div class="meta-cell"><div class="key">Stage Size</div><div class="val">${stageW}' × ${stageH}'</div></div>
-      <div class="meta-cell"><div class="key">Date</div><div class="val">${now}</div></div>
-      <div class="meta-cell"><div class="key">Revision</div><div class="val">${esc(projectInfo.revision || "1")}</div></div>
-    </div>
-  </div>`;
-
-  const footer = `
-  <footer>
-    <span style="display:flex;align-items:center;gap:10px"><span style="width:150px;display:inline-block">${LOGO_SVG}</span>Generated ${now}</span>
-    <span>${esc(projectInfo.title || "Untitled Production")} | ${esc(projectInfo.venue || "")}</span>
-  </footer>`;
+  const plotBlock = (group) => `<div class="plotfit"><div class="plot-frame">${buildSvg(group)}</div></div>`;
 
   // Sheet 1: whole design, unnumbered, with the full schedule
-  const overviewPage = `
-<div class="page">
-  ${titleBlock("DESIGN PLOT", "Stage &amp; Lighting")}
+  const overviewHtml = `
   <div class="summary">
     <div class="stat"><div class="n">${fixtureCount}</div><div class="k">Lighting Fixtures</div></div>
     <div class="stat"><div class="n">${setCount}</div><div class="k">Set Pieces</div></div>
     <div class="stat"><div class="n">${battenCount}</div><div class="k">Battens</div></div>
     <div class="stat"><div class="n">${venue.roomW || "—"}' × ${venue.roomH || "—"}'</div><div class="k">Room Size</div></div>
   </div>
-  <div class="plot-frame">${buildSvg(null)}</div>
-  ${overviewScheduleHtml}
-  ${footer}
-</div>`;
+  ${plotBlock(null)}
+  ${overviewScheduleHtml}`;
 
-  // One extra sheet per piece type: full plot, numbers only on that type, matching table
-  const typePages = opts.numberPieces ? groups.map(gr => `
-<div class="page">
-  ${titleBlock(esc(gr.label.toUpperCase()) + " PLOT", "Set piece numbering")}
-  <div class="plot-frame">${buildSvg(gr)}</div>
+  const sections = [{ doc: "DESIGN PLOT", sub: "Stage & lighting", html: overviewHtml }];
+
+  // One extra section per piece type: full plot, numbers only on that type, matching table
+  if (opts.numberPieces) groups.forEach(gr => sections.push({
+    doc: gr.label.toUpperCase() + " PLOT", sub: "Set piece numbering",
+    html: `${plotBlock(gr)}
   <h2>${esc(gr.label)} &mdash; ${gr.pieces.length} piece${gr.pieces.length !== 1 ? "s" : ""}</h2>
   <table>
     ${tableHead}
     <tbody>${gr.pieces.map(pieceRow).join("")}</tbody>
-  </table>
-  ${footer}
-</div>`).join("") : "";
+  </table>` }));
 
-  const html = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Design Plot — ${esc(projectInfo.title || "Stage Design")}</title>
-<style>
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:"Helvetica Neue",Arial,sans-serif; font-size:10pt; color:#111; background:#fff; }
-  .page { width:11in; padding:0.5in; page-break-after:always; }
-  .page:last-of-type { page-break-after:auto; }
-  @media print { .page { width:100%; padding:0.4in; } .no-print{display:none} }
-
-  .title-block { border:2px solid #222; margin-bottom:16px; }
-  .title-main { display:flex; border-bottom:1px solid #222; }
-  .title-main .show { flex:1; padding:10px 12px; border-right:1px solid #222; }
-  .title-main .show h1 { font-size:18pt; font-weight:900; letter-spacing:1px; }
-  .title-main .show .sub { font-size:10pt; color:#555; margin-top:2px; }
-  .title-meta { display:flex; }
-  .meta-cell { padding:6px 12px; border-right:1px solid #222; min-width:120px; }
-  .meta-cell:last-child { border-right:none; }
-  .meta-cell .key { font-size:7pt; text-transform:uppercase; letter-spacing:1px; color:#888; }
-  .meta-cell .val { font-size:10pt; font-weight:bold; }
-
-  .summary { display:flex; gap:16px; margin-bottom:16px; }
-  .stat { border:1px solid #ddd; border-radius:4px; padding:8px 14px; text-align:center; min-width:90px; }
-  .stat .n { font-size:18pt; font-weight:900; color:#222; }
-  .stat .k { font-size:7.5pt; text-transform:uppercase; letter-spacing:0.5px; color:#888; margin-top:2px; }
-
-  .plot-frame { border:1px solid #222; border-radius:4px; overflow:hidden; background:#0B0E11; }
-  .plot-frame svg { display:block; width:100%; height:auto; }
-
-  h2 { font-size:11pt; font-weight:900; text-transform:uppercase; letter-spacing:1.5px;
-       border-bottom:2px solid #222; padding-bottom:4px; margin:20px 0 10px; }
-  table { width:100%; border-collapse:collapse; font-size:8.5pt; margin-bottom:20px; }
-  th { background:#222; color:#fff; padding:5px 7px; font-size:7.5pt; text-transform:uppercase; letter-spacing:0.5px; border:1px solid #222; }
-  td { padding:4px 7px; border:1px solid #ccc; vertical-align:middle; }
-  tr:nth-child(even) td { background:#f8f8f8; }
-  tr.grp td { background:#e4e4e4; font-weight:900; text-transform:uppercase; letter-spacing:0.5px; font-size:8pt; }
-  tr { page-break-inside:avoid; }
-
-  .print-btn { position:fixed; top:12px; right:12px; background:#CC8530; color:#1D2127; border:none;
-               padding:10px 20px; border-radius:6px; font-size:11pt; cursor:pointer; font-weight:bold; z-index:999; }
-  .print-btn:hover { background:#c03050; }
-  footer { margin-top:16px; font-size:7.5pt; color:#888; border-top:1px solid #ddd; padding-top:8px; display:flex; justify-content:space-between; }
-</style>
-</head>
-<body>
-<button class="print-btn no-print" onclick="window.print()">Print / Save PDF</button>
-${overviewPage}
-${typePages}
-</body>
-</html>`;
-
-  const win = window.open("", "_blank");
-  if (win) {
-    win.document.write(html);
-    win.document.close();
-  }
+  openPrintDoc(buildPrintDoc({ title: "Design Plot", sections, projectInfo, stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(), now }));
 }
-

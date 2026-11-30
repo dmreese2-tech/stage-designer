@@ -521,3 +521,21 @@ console.log("ALL PASS 4");
   assert.ok(Math.abs((X(10) - X(5)) - 5 * sx) < 1e-9);
   console.log("ALL PASS section view");
 }
+
+// ── print engine ──
+{
+  const { PAPERS, paperDims, normalizePrint, buildPrintDoc, DEFAULT_PRINT } = await import("../src/printDoc.js");
+  assert.deepEqual(normalizePrint(null), DEFAULT_PRINT); assert.deepEqual(normalizePrint({ paper: "nope", orient: "x" }), { paper: "letter", orient: "landscape" });
+  assert.deepEqual(paperDims({ paper: "letter", orient: "landscape" }), { w: 11, h: 8.5 });
+  assert.deepEqual(paperDims({ paper: "legal", orient: "portrait" }), { w: 8.5, h: 14 });
+  assert.deepEqual(paperDims({ paper: "tabloid", orient: "landscape" }), { w: 17, h: 11 });
+  const a4 = paperDims({ paper: "a4", orient: "landscape" }); assert.ok(Math.abs(a4.w - 11.6929) < 1e-3 && Math.abs(a4.h - 8.2677) < 1e-3);
+  assert.equal(Object.keys(PAPERS).length, 5);
+  const html = buildPrintDoc({ title: "Plot", sections: [{ doc: "A & B", sub: "s", html: "<table><thead><tr><th>x</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>" }],
+    projectInfo: { title: "Show <1>", venue: "V" }, stageW: 36, stageH: 24, logo: "<svg id='L'></svg>", settings: { paper: "a3", orient: "portrait" }, now: "Jan 1, 2027" });
+  assert.ok(/@page \{ size: 11\.6929in 16\.5354in; margin: 0; \}/.test(html), "page size written to @page");
+  assert.ok(html.includes("Show &lt;1&gt;") && html.includes("data-doc=\"A &amp; B\"") && html.includes("<svg id='L'>"));
+  assert.ok(html.includes("height: 26px; width: auto"), "logo is fixed-height so it cannot overlap text");
+  assert.ok((html.match(/id="tpl-hdr"/g) || []).length === 1 && html.includes("Page \" + (i + 1) + \" of \""));
+  console.log("ALL PASS print engine");
+}

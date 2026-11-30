@@ -14,7 +14,7 @@ import { isOpeningFlat, getOpening } from "./openings.js";
 import { generateInstrumentSchedulePDF, generateDesignPDF } from "./pdf.js";
 import { Btn } from "./ui.jsx";
 import { VenueEditorModal } from "./VenueEditorModal.jsx";
-import { ProjectInfoModal, ScheduleModal } from "./modals.jsx";
+import { ProjectInfoModal, PageSetupModal, ScheduleModal } from "./modals.jsx";
 import { UnderlayPanel, GroupPanel, PropsPanel, elBounds } from "./panels.jsx";
 import NotesModal from "./NotesModal.jsx";
 import CompareModal from "./CompareModal.jsx";
@@ -127,6 +127,7 @@ export default function StageDesigner() {
   const [showSchedule, setShowSchedule] = useState(false);
   const [numberPieces, setNumberPieces] = useState(true);
   const [showProjectInfo, setShowProjectInfo] = useState(false);
+  const [showPageSetup, setShowPageSetup] = useState(false);
   const [showVenueEditor, setShowVenueEditor] = useState(false);
   const [showVenuePicker, setShowVenuePicker] = useState(!_auto);   // a brand-new plan asks which venue it is for
   const [projectInfo, setProjectInfo] = useState(_auto?.projectInfo ?? { title:"", venue:"Apron with Upstage Cove", designer:"", director:"", revision:"1" });
@@ -1038,6 +1039,7 @@ export default function StageDesigner() {
   const exportItems = [
     { label:"Plot PDF", onClick:()=>generateDesignPDF(svgRef.current,elements,stageW,stageH,venue,projectInfo,{numberPieces}) },
     { label:"Schedule PDF", onClick:()=>generateInstrumentSchedulePDF(elements,stageW,stageH,projectInfo) },
+    { label:"Page setup…", onClick:()=>setShowPageSetup(true) },
     { label:"SVG image", onClick:exportSVG },
     { label:"JSON file", onClick:exportJSON },
     { sep:true },
@@ -1087,6 +1089,7 @@ export default function StageDesigner() {
   return (
     <div className="sd-root" style={{ display:"flex", flexDirection:"column", background:COLORS.bg, color:COLORS.text, fontFamily:FONT_UI, overflow:"hidden" }}>
 
+      {showPageSetup && <PageSetupModal onClose={()=>setShowPageSetup(false)}/>}
       {showProjectInfo && <ProjectInfoModal projectInfo={projectInfo} setProjectInfo={setProjectInfo} onClose={()=>setShowProjectInfo(false)}/>}
       {showCompare && <CompareModal elements={elements} onClose={()=>setShowCompare(false)}/>}
       {showSchedule && <ScheduleModal projectInfo={projectInfo} elements={elements} stageW={stageW} stageH={stageH} lightingEls={lightingEls} battens={battens} setSelected={setSelected} setSidebarTab={setSidebarTab} onClose={()=>setShowSchedule(false)}/>}
