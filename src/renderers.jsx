@@ -7,31 +7,29 @@ export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, beam=n
   const sw = selected ? 2.5 : 1.5;
   const fill = gelHex && gelHex !== "#444444" ? gelHex : color;
 
-  let shape;
-  if (def.shape === "ellipse") {
-    shape = <ellipse cx={0} cy={0} rx={hw} ry={hh} fill={fill} stroke={stroke} strokeWidth={sw}/>;
-  } else if (def.shape === "circle") {
-    shape = <circle cx={0} cy={0} r={hw} fill={fill} stroke={stroke} strokeWidth={sw}/>;
-  } else if (def.shape === "triangle") {
-    shape = <polygon points={`0,${-hh} ${-hw},${hh} ${hw},${hh}`} fill={fill} stroke={stroke} strokeWidth={sw}/>;
-  } else if (def.shape === "diamond") {
-    shape = <polygon points={`0,${-hh} ${hw},0 0,${hh} ${-hw},0`} fill={fill} stroke={stroke} strokeWidth={sw}/>;
-  } else if (def.shape === "strip") {
-    shape = <g>
-      <rect x={-hw} y={-hh} width={def.w} height={def.h} fill={fill} stroke={stroke} strokeWidth={sw}/>
-      {[-hw*0.6,-hw*0.2,hw*0.2,hw*0.6].map((cx,i)=>(
+  // the symbol outline; also used for the type-colour ring (fill none, wide stroke, no inner detail)
+  const draw = (fillV, strokeV, swV, ringOnly) => {
+    if (def.shape === "ellipse") return <ellipse cx={0} cy={0} rx={hw} ry={hh} fill={fillV} stroke={strokeV} strokeWidth={swV}/>;
+    if (def.shape === "circle") return <circle cx={0} cy={0} r={hw} fill={fillV} stroke={strokeV} strokeWidth={swV}/>;
+    if (def.shape === "triangle") return <polygon points={`0,${-hh} ${-hw},${hh} ${hw},${hh}`} fill={fillV} stroke={strokeV} strokeWidth={swV} strokeLinejoin="round"/>;
+    if (def.shape === "diamond") return <polygon points={`0,${-hh} ${hw},0 0,${hh} ${-hw},0`} fill={fillV} stroke={strokeV} strokeWidth={swV} strokeLinejoin="round"/>;
+    if (def.shape === "strip") return <g>
+      <rect x={-hw} y={-hh} width={def.w} height={def.h} fill={fillV} stroke={strokeV} strokeWidth={swV}/>
+      {!ringOnly && [-hw*0.6,-hw*0.2,hw*0.2,hw*0.6].map((cx,i)=>(
         <circle key={i} cx={cx} cy={0} r={hh*0.6} fill="rgba(255,255,200,0.4)" stroke="rgba(0,0,0,0.3)" strokeWidth={0.5}/>
       ))}
     </g>;
-  } else if (def.shape === "cloud") {
-    shape = <g>
-      <ellipse cx={0} cy={4} rx={hw*0.7} ry={hh*0.5} fill={fill} stroke={stroke} strokeWidth={sw}/>
-      <circle cx={-hw*0.35} cy={0} r={hh*0.45} fill={fill} stroke={stroke} strokeWidth={sw}/>
-      <circle cx={hw*0.35} cy={0} r={hh*0.45} fill={fill} stroke={stroke} strokeWidth={sw}/>
+    if (def.shape === "cloud") return <g>
+      <ellipse cx={0} cy={4} rx={hw*0.7} ry={hh*0.5} fill={fillV} stroke={strokeV} strokeWidth={swV}/>
+      <circle cx={-hw*0.35} cy={0} r={hh*0.45} fill={fillV} stroke={strokeV} strokeWidth={swV}/>
+      <circle cx={hw*0.35} cy={0} r={hh*0.45} fill={fillV} stroke={strokeV} strokeWidth={swV}/>
     </g>;
-  } else {
-    shape = <rect x={-hw} y={-hh} width={def.w} height={def.h} fill={fill} stroke={stroke} strokeWidth={sw}/>;
-  }
+    return <rect x={-hw} y={-hh} width={def.w} height={def.h} fill={fillV} stroke={strokeV} strokeWidth={swV} strokeLinejoin="round"/>;
+  };
+  const shape = draw(fill, stroke, sw);
+  // the colour ring: the fixture type's colour (the same colour as the band on the 3D model) around the outline, so the
+  // type still reads when a gel colours the fill
+  const ring = def.color ? draw("none", def.color, 7, true) : null;
 
   const beamColor = gelHex && gelHex !== "#444444" ? gelHex : "#ffff80";
   // the beam follows the fixture's aim (pan and tilt), not the symbol's rotation; `beam` is in plan px (see beamFootprint)
@@ -45,6 +43,7 @@ export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, beam=n
           <ellipse cx={0} cy={run} rx={r} ry={Math.max(rEnd, 0.5)} fill={beamColor} fillOpacity={0.18} stroke={beamColor} strokeWidth={1} opacity={0.7}/>
         </g>)}
       <g transform={`rotate(${rotation})`}>
+        {ring}
         {shape}
         <line x1={0} y1={-hh} x2={0} y2={hh} stroke="rgba(0,0,0,0.25)" strokeWidth={1}/>
       </g>
