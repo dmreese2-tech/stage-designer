@@ -3,6 +3,9 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Fixture colour ring on the plan
+- Every lighting symbol on the plan now has a ring in its fixture type's colour (ellipsoidal yellow, fresnel blue, PAR orange, LED wash purple, and so on), the same colour as the band on the 3D model. When a gel colours the symbol, the ring still shows the type. The PDF export gets it too.
+
 ## Plan beams now match the 3D view
 - The beam drawn on the plan follows the fixture's aim (pan and tilt), like the 3D beam, instead of always pointing down the page. It runs the real distance to where it lands, and ends in an oval that is round straight down and flatter at a shallow tilt.
 - Beam width uses the fixture's focus angle or its type's default, the same as 3D (the plan used to assume 45°).
