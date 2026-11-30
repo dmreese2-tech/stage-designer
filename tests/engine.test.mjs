@@ -230,3 +230,27 @@ console.log("ALL PASS 4");
   assert.equal(o.rise, 34, "rise leaves 6 in of straight leg, as the Build dialog does");
   console.log("ALL PASS openings");
 }
+
+// 3D fixture models point their lens along the aim direction
+{
+  const THREE = await import("three");
+  const { buildFixture } = await import("../src/fixtures3d.js");
+  const base = { color: "#ffdd44", gel: "#ffffff", W: 1, D: 1, hung: true };
+  const aimed = (type, tgt) => {
+    const f = buildFixture({ rotation: 0 }, { ...base, type, pos: new THREE.Vector3(10, 18, 10), tgt });
+    f.group.updateMatrixWorld(true);
+    const tilt = f.group.children[0], d = new THREE.Vector3(0, -1, 0).transformDirection(tilt.matrixWorld);
+    return { f, d };
+  };
+  for (const type of ["ellipsoidal", "fresnel", "par", "led_wash", "strobe", "moving_head", "strip_light", "spotlight"]) {
+    const tgt = new THREE.Vector3(14, 5.5, 20), { f, d } = aimed(type, tgt);
+    const want = tgt.clone().sub(f.group.position).normalize();
+    assert.ok(d.distanceTo(want) < 1e-6, `${type} lens points at the aim point`);
+    assert.ok(f.apex.distanceTo(f.group.position) > 0.2, `${type} lens is in front of the pivot`);
+  }
+  const { d } = aimed("ellipsoidal", null); assert.ok(Math.abs(d.y + 1) < 1e-6, "no aim point = straight down");
+  const { f: hz } = aimed("hazer", new THREE.Vector3(14, 5.5, 20)); assert.ok(Math.abs(hz.dir.y + 1) < 1e-6, "a hazer never tilts");
+  const fl = buildFixture({}, { ...base, type: "ellipsoidal", hung: false, pos: new THREE.Vector3(0, 0.5, 0), tgt: null });
+  assert.ok(fl.group.position.y >= 1.1, "a floor-mounted fixture sits on a stand above the floor");
+  console.log("ALL PASS fixtures3d");
+}

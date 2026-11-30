@@ -3,6 +3,12 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## 3D light fixtures
+- Every fixture type now has its own 3D model instead of one grey cylinder: ellipsoidal (barrel, shutter section, lens tube), Fresnel (barn doors), PAR can, LED wash, strobe, hazer, moving head (base, yoke arms and head), strip light and follow spot.
+- Fixtures hang from the pipe on a yoke and C-clamp. Floor and boom mounted ones sit on a stand. Fixtures with an aim point tilt and pan so the lens points down the beam, and the beam cone starts at the lens.
+- The glowing lens or LED face takes the gel colour; the trim ring takes the fixture's type colour.
+- Models are built in code (no model files), so the 3D view stays light and the glTF / USDZ exports include them. The MVR export still leaves fixtures out so you can pick real models in the receiving software. Sizes are look-alikes, not manufacturer geometry.
+
 ## Door and arch flat openings
 - **Door and arch flats now show their opening.** The plan draws the flat as two pieces with a real gap and jamb ticks, and the 3D view cuts the opening through the slab (a rounded head for arches). A door flat hangs a closed door leaf in the opening in 3D; sightlines see through arches.
 - **Inside opening** in Properties: width and height in inches, plus arch rise on arch flats. These are the same numbers as the Build dialog's Opening W / H, so the plan, 3D and the shop drawing agree. The opening is centred in the flat. A warning shows when less than 3.5" is left each side.
