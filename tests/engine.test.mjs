@@ -294,3 +294,23 @@ console.log("ALL PASS 4");
   assert.ok(Math.abs(parseFtIn("8'6\"") - 8.5) < 1e-6 && Math.abs(parseFtIn("8-6") - 8.5) < 1e-6 && Math.abs(parseFtIn("-3'") + 3) < 1e-6);
   console.log("ALL PASS ft-in round trip");
 }
+
+{
+  const { stageHeightIn, stageHeightFt, zoneHeightFt, floorHeightAt } = await import("../src/heights.js");
+  assert.equal(stageHeightIn({ config: "burgdorff" }), 24, "old Burgdorff venue keeps 24 in");
+  assert.equal(stageHeightIn({ config: "other" }), 0, "old non-Burgdorff venue starts at floor level");
+  assert.equal(stageHeightIn({ config: "other", stageHeightIn: 36 }), 36);
+  assert.equal(stageHeightFt({ stageHeightIn: 24 }), 2);
+  assert.equal(zoneHeightFt({ heightIn: 18 }), 1.5);
+  assert.equal(zoneHeightFt({}), 0);
+  const v = { stageHeightIn: 24, stageOffX: 10, stageOffY: 12, audience: [{ x: 10, y: 30, w: 20, h: 10, heightIn: 12 }, { x: 10, y: 40, w: 20, h: 10, heightIn: 24 }] };
+  assert.equal(floorHeightAt(v, 5, 5, true), 2, "on the stage");
+  assert.equal(floorHeightAt(v, 5, 20, false), 1, "front zone");
+  assert.equal(floorHeightAt(v, 5, 30, false), 2, "raised back zone");
+  assert.equal(floorHeightAt(v, -9, 0, false), 0, "plain room floor");
+  const { buildMVRxml } = await import("../src/mvr.js");
+  const el = [{ id: "a", type: "source4", category: "lighting", x: 100, y: 100, z: 10, mount: "free" }];
+  const mm = (floor) => { const all = [...buildMVRxml(el, { floorFt: floor }).matchAll(/<Matrix>.*?\{[^,}]*,[^,}]*,([-\d.]+)\}<\/Matrix>/g)]; return +all[all.length - 1][1]; };
+  assert.ok(Math.abs(mm(2) - mm(0) - 2 * 304.8) < 0.01, "MVR lifts fixtures by the stage height");
+  console.log("ALL PASS heights");
+}
