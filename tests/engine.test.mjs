@@ -482,3 +482,31 @@ console.log("ALL PASS 4");
   out = applyBulk(els, ["l1", "l2"], "z", null); assert.equal(out[2].z, null);
   console.log("ALL PASS bulk");
 }
+
+{
+  const { beamFootprint, aimTarget, specOf } = await import("../src/lighting.js");
+  const { GRID } = await import("../src/constants.js");
+  const near = (a, b, m, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${m}: ${a} vs ${b}`);
+  const mk = (o) => ({ id: "a", type: "ellipsoidal", category: "lighting", x: 10 * GRID, y: 10 * GRID, z: 15.5, mount: "free", ...o });
+  // the plan beam ends exactly where the 3D beam does, for every direction
+  const cases = [{ x: 20 * GRID, y: 10 * GRID }, { x: 10 * GRID, y: 20 * GRID }, { x: 0, y: 10 * GRID }, { x: 3 * GRID, y: 2 * GRID }, { x: 14 * GRID, y: 3 * GRID }];
+  for (const aim of cases) {
+    const l = mk({ aim }), b = beamFootprint(l, [l]), t = aimTarget(l, [l]), p = b.panDeg * Math.PI / 180;
+    near(10 + b.run * Math.sin(p), t.tgt[0], "beam end x matches 3D"); near(10 + b.run * Math.cos(p), t.tgt[1], "beam end y matches 3D");
+    near(b.r, t.throwFt * Math.tan(specOf(l).angle * Math.PI / 360), "beam radius matches the 3D cone");
+  }
+  // a pan and tilt typed in give the same footprint
+  let l = mk({ tilt: 45, pan: 90, aim: { x: 20 * GRID - 0.0001, y: 10 * GRID } }); let b = beamFootprint(l, [l]);
+  near(b.panDeg, 90, "pan", 1e-3); near(b.run, 10, "45 degrees from 15.5 ft lands 10 ft out", 1e-3); near(b.rEnd, b.r * Math.sin(Math.PI / 4), "end oval is foreshortened by the tilt", 1e-3);
+  // symbol rotation no longer matters
+  l = mk({ aim: { x: 20 * GRID, y: 10 * GRID }, rotation: 135 }); near(beamFootprint(l, [l]).panDeg, 90, "rotation does not turn the beam");
+  // straight down: a round spot under the fixture
+  l = mk({ focused: true }); b = beamFootprint(l, [l]); near(b.run, 0, "no run straight down"); near(b.rEnd, b.r, "round end"); near(b.tiltDeg, 90, "tilt");
+  // beam width uses the fixture's real angle when none is typed (not a fixed 45)
+  l = mk({ focused: true }); near(b.r, 15.5 * Math.tan(36 * Math.PI / 360), "ellipsoidal default 36 degrees"); l = mk({ focused: true, focusAngle: 50 }); near(beamFootprint(l, [l]).r, 15.5 * Math.tan(25 * Math.PI / 180), "typed angle wins");
+  // visibility follows the 3D rule: aim, tilt or Show Beam; never for a hazer or an unaimed, unfocused fixture
+  assert.equal(beamFootprint(mk({}), [mk({})]), null, "no beam until aimed or switched on");
+  assert.ok(beamFootprint(mk({ aim: { x: 0, y: 0 } }), []) !== null && beamFootprint(mk({ tilt: 30 }), []) !== null && beamFootprint(mk({ focused: true }), []) !== null);
+  assert.equal(beamFootprint(mk({ type: "hazer", focused: true }), []), null, "hazers have no beam");
+  console.log("ALL PASS plan beams");
+}
