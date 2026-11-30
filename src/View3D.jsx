@@ -11,6 +11,7 @@ import { GRID, COLORS, FIXTURE_DEFS, FONT_UI, FONT_DISPLAY } from "./constants.j
 import { useViewport } from "./layout.jsx";
 import { stageOutline, DEFAULT_HEIGHT_IN } from "./stage.js";
 import { isOpeningFlat, getOpening } from "./openings.js";
+import { buildFixture } from "./fixtures3d.js";
 import { isFixture, mountHeightFt, specOf, gelHex, trimFt, AIM_HEIGHT_FT, DEFAULT_HANG_FT } from "./lighting.js";
 
 const ft = (px) => px / GRID;
@@ -127,17 +128,17 @@ function buildScene(opts) {
   const beams = new THREE.Group(); beams.name = "beams"; stage.add(beams);
   elements.filter((e) => isFixture(e) && !noFixtures).forEach((el) => {
     const h = mountHeightFt(el, elements), pos = new THREE.Vector3(ft(el.x), h, ft(el.y));
-    const def = FIXTURE_DEFS[el.type] || {};
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.9, 12), mat(def.color || "#ffdd44", { emissive: def.color || "#ffdd44", emissiveIntensity: 0.25 }));
-    body.position.copy(pos); body.position.y -= 0.45; stage.add(body);
-    const sp = specOf(el);
+    const def = FIXTURE_DEFS[el.type] || {}, sp = specOf(el), gel = gelHex(el.gelCode);
+    const tgt = el.aim ? new THREE.Vector3(ft(el.aim.x), Math.min(AIM_HEIGHT_FT, h), ft(el.aim.y)) : null;
+    const fx = buildFixture(el, { type: el.type, color: def.color || "#ffdd44", gel, pos, tgt, hung: el.mount !== "floor" && el.mount !== "boom", W: ft(el.w || def.w || 24), D: ft(el.h || def.h || 24) });
+    stage.add(fx.group);
     if (showBeams && sp.angle > 0 && (el.aim || el.focused || allBeams) && el.type !== "hazer") {
-      const tgt = el.aim ? new THREE.Vector3(ft(el.aim.x), Math.min(AIM_HEIGHT_FT, h), ft(el.aim.y)) : new THREE.Vector3(pos.x, 0, pos.z);
-      const dir = tgt.clone().sub(pos), len = dir.length(); if (len < 0.3) return;
+      const apex = fx.apex, end = tgt || new THREE.Vector3(pos.x, 0, pos.z);
+      const dir = end.clone().sub(apex), len = dir.length(); if (len < 0.3) return;
       const r = len * Math.tan((sp.angle * Math.PI) / 360);
       const cg = new THREE.ConeGeometry(r, len, 28, 1, true); cg.translate(0, -len / 2, 0);
-      const cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: gelHex(el.gelCode), transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
-      cone.position.copy(pos); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize()); beams.add(cone);
+      const cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: gel, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+      cone.position.copy(apex); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize()); beams.add(cone);
     }
   });
   return { scene, stage, blockers, walkers, deck };
