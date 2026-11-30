@@ -510,3 +510,14 @@ console.log("ALL PASS 4");
   assert.equal(beamFootprint(mk({ type: "hazer", focused: true }), []), null, "hazers have no beam");
   console.log("ALL PASS plan beams");
 }
+
+{
+  const { sectionAxis } = await import("../src/lighting.js");
+  const { X, sx } = sectionAxis(24, 820, 30, 20);
+  assert.ok(X(0) < X(12) && X(12) < X(24), "side elevation: upstage (y=0) is left of downstage (y=stageH)");
+  assert.equal(X(0), 30, "upstage wall at the left margin");
+  assert.ok(Math.abs(X(24) - (820 - 20)) < 1e-9, "downstage edge at the right margin");
+  assert.ok(X(20) > X(4), "a downstage batten is right of an upstage batten");
+  assert.ok(Math.abs((X(10) - X(5)) - 5 * sx) < 1e-9);
+  console.log("ALL PASS section view");
+}

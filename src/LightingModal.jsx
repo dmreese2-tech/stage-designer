@@ -4,7 +4,7 @@ import { COLORS, FIXTURE_DEFS, GRID, FONT_UI } from "./constants.js";
 import { DEFAULT_HEIGHT_IN } from "./stage.js";
 import { Btn } from "./ui.jsx";
 import { WsFrame } from "./layout.jsx";
-import { gelHex, trimFt, isFixture, specOf, loadSummary, colourCuts, equipmentKey, autoNumberChannels, autoAddress, patchConflicts, patchCSV, beamInfo, mountHeightFt } from "./lighting.js";
+import { gelHex, trimFt, isFixture, specOf, loadSummary, colourCuts, equipmentKey, autoNumberChannels, autoAddress, patchConflicts, patchCSV, beamInfo, mountHeightFt, sectionAxis } from "./lighting.js";
 
 const th = { textAlign: "left", padding: "4px 8px", fontSize: 10, color: COLORS.textDim, borderBottom: `1px solid ${COLORS.border}`, whiteSpace: "nowrap" };
 const td = { padding: "4px 8px", fontSize: 11, borderBottom: `1px solid ${COLORS.border}33` };
@@ -101,8 +101,8 @@ export default function LightingModal({ stageW = 36, stageH = 27, elements, setE
 // Side elevation looking from stage right: downstage on the right, battens at trim, fixtures with their aim lines.
 function SectionView({ elements, stageW, stageH }) {
   const W = 820, H = 380, padL = 30, padB = 30, maxH = 26;
-  const sx = (W - padL - 20) / stageH, sy = (H - padB - 10) / maxH;
-  const X = (yFt) => padL + (stageH - yFt) * sx, Y = (hFt) => H - padB - hFt * sy;
+  const { sx, X } = sectionAxis(stageH, W, padL, 20), sy = (H - padB - 10) / maxH;
+  const Y = (hFt) => H - padB - hFt * sy;
   const lights = elements.filter(isFixture), battens = elements.filter((e) => e.type === "batten");
   const pieces = elements.filter((e) => e.category === "set" && e.x1 === undefined && e.type !== "textlabel");
   const hOf = (e) => ((e.height > 0 ? e.height : DEFAULT_HEIGHT_IN[e.type] ?? 30) + 0) / 12 + (e.elevation || 0) / 12 * (["platform", "tri_platform", "stairs"].includes(e.type) ? 0 : 1);
@@ -112,10 +112,10 @@ function SectionView({ elements, stageW, stageH }) {
   return (<>
     <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ background: COLORS.bg, border: `1px solid ${COLORS.border}`, borderRadius: 4 }}>
       {Array.from({ length: Math.floor(maxH / 5) + 1 }, (_, i) => i * 5).map((h) => <g key={h}><line x1={padL} x2={W - 10} y1={Y(h)} y2={Y(h)} stroke={COLORS.border} strokeDasharray="2 4" /><text x={4} y={Y(h) + 3} {...mono}>{h}'</text></g>)}
-      <line x1={padL} x2={X(0)} y1={Y(0)} y2={Y(0)} stroke="#8a8a4a" strokeWidth={2} />
-      <text x={padL} y={H - 8} {...mono}>US wall</text><text x={X(0) - 30} y={H - 8} {...mono}>DS edge</text>
+      <line x1={X(0)} x2={X(stageH)} y1={Y(0)} y2={Y(0)} stroke="#8a8a4a" strokeWidth={2} />
+      <text x={X(0)} y={H - 8} {...mono}>US wall</text><text x={X(stageH) - 30} y={H - 8} {...mono}>DS edge</text>
       {pieces.map((e) => { const wFt = Math.max(0.2, (e.h || 0) / GRID), cy = (e.y || 0) / GRID; const r = ((e.rotation || 0) % 180 + 180) % 180; const half = (r === 90 ? (e.w || 0) : (e.h || 0)) / GRID / 2;
-        const y0 = cy - Math.max(half, 0.1), y1 = cy + Math.max(half, 0.1); return <rect key={e.id} x={X(y1)} y={Y(topOf(e))} width={Math.max(2, (y1 - y0) * sx)} height={Math.max(2, (topOf(e) - botOf(e)) * sy)} fill={e.color || "#8b7355"} opacity={0.75} stroke="#000" strokeWidth={0.5} />; })}
+        const y0 = cy - Math.max(half, 0.1), y1 = cy + Math.max(half, 0.1); return <rect key={e.id} x={X(y0)} y={Y(topOf(e))} width={Math.max(2, (y1 - y0) * sx)} height={Math.max(2, (topOf(e) - botOf(e)) * sy)} fill={e.color || "#8b7355"} opacity={0.75} stroke="#000" strokeWidth={0.5} />; })}
       {battens.map((b) => { const h = trimFt(b) || 18, y = ((b.y1 + b.y2) / 2) / GRID; return <g key={b.id}><line x1={X(y) - 14} x2={X(y) + 14} y1={Y(h)} y2={Y(h)} stroke="#7f9ab5" strokeWidth={3} /><text x={X(y) - 8} y={Y(h) - 6} {...mono}>{b.label || ""} {h}'</text></g>; })}
       {lights.map((l) => { const h = mountHeightFt(l, elements), y = l.y / GRID, bi = beamInfo(l, elements), ay = l.aim ? l.aim.y / GRID : y, col = gelHex(l.gelCode);
         return <g key={l.id}><line x1={X(y)} y1={Y(h)} x2={X(ay)} y2={Y(Math.min(5.5, h))} stroke={col} strokeOpacity={0.6} strokeWidth={1} /><circle cx={X(y)} cy={Y(h)} r={3.5} fill={col} stroke="#000" strokeWidth={0.5} /></g>; })}
