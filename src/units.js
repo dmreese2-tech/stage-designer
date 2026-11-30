@@ -10,7 +10,7 @@ export function parseFtIn(str) {
     m = t.match(/^(\d+)\/(\d+)$/); if (m) return m[1] / m[2];
     const n = Number(t); return Number.isFinite(n) ? n : NaN;
   };
-  let m = s.match(/^(-?[\d.]+)\s*(?:'|ft\b|-)\s*(.*?)\s*(?:"|in)?$/i);
+  let m = s.match(/^(-?[\d.]+)\s*(?:'\s*-?|ft\b\s*-?|-)\s*(.*?)\s*(?:"|in)?$/i);
   if (m) { const ft = num(m[1]), inch = num(m[2]); return Number.isNaN(ft) || Number.isNaN(inch) ? null : ft + Math.sign(ft || 1) * inch / 12; }
   m = s.match(/^(.*?)\s*(?:"|in)$/i);
   if (m) { const inch = num(m[1]); return Number.isNaN(inch) ? null : inch / 12; }
@@ -18,7 +18,13 @@ export function parseFtIn(str) {
 }
 export function fmtFtIn(ft) {
   if (ft === null || ft === undefined || ft === "" || Number.isNaN(+ft)) return "";
-  const neg = ft < 0, total = Math.round(Math.abs(ft) * 12 * 8) / 8;
+  const neg = ft < 0, exact = Math.abs(ft) * 12;
+  // a value that is not on the 1/8" grid (a decimal like 6.3") is shown as decimal inches so it is not rounded away
+  if (Math.abs(exact - Math.round(exact * 8) / 8) > 0.002) {
+    const t = Math.round(exact * 1000) / 1000, ff = Math.floor(t / 12 + 1e-9), ii = Math.round((t - ff * 12) * 1000) / 1000;
+    return (neg ? "-" : "") + (ff ? `${ff}'` : "") + (ff && ii ? "-" : "") + (ii || !ff ? `${ii}"` : "");
+  }
+  const total = Math.round(exact * 8) / 8;
   const f = Math.floor(total / 12 + 1e-9), inch = total - f * 12;
   const whole = Math.floor(inch + 1e-9), frac = Math.round((inch - whole) * 8);
   const fr = frac ? `${frac % 8 === 0 ? "" : ` ${frac / (frac % 2 ? 1 : frac % 4 ? 2 : 4)}/${8 / (frac % 2 ? 1 : frac % 4 ? 2 : 4)}`}` : "";

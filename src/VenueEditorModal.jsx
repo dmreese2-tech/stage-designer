@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog, useViewport } from "./layout.jsx";
 import { COLORS, VENUE_CONFIGS } from "./constants.js";
+import { FtInInput } from "./panels.jsx";
 import { loadLibrary, saveLibrary, parseVenueFile, libraryFile, upsert } from "./venueLibrary.js";
 // VenueEditorModal.jsx — venue / room / audience / vomitory editor.
   // ── Venue Editor modal ────────────────────────────────────────────────────
@@ -104,10 +105,10 @@ export function VenueEditorModal({ venue, stageW, stageH, setStageW, setStageH, 
 
                   <div style={{ fontSize:9, color:COLORS.textDim, marginBottom:8, letterSpacing:1 }}>STAGE POSITION WITHIN ROOM</div>
                   <div style={{ display:"flex", gap:10, marginBottom:8 }}>
-                    {[["Offset from SR Wall (ft)","stageOffX"],["Offset from US Wall (ft)","stageOffY"]].map(([lbl,key])=>(
+                    {[["Offset from SR Wall (ft-in)","stageOffX"],["Offset from US Wall (ft-in)","stageOffY"]].map(([lbl,key])=>(
                       <div key={key} style={{ flex:1 }}>
                         <div style={labelStyle}>{lbl}</div>
-                        <input type="number" value={draft[key]||0} min={0} max={100} onChange={e=>upd(key,+e.target.value)} style={fieldStyle}/>
+                        <FtInInput width="100%" value={draft[key]||0} onCommit={v=>upd(key, Math.min(100, Math.max(0, v ?? 0)))}/>
                       </div>
                     ))}
                   </div>

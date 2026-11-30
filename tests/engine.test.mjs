@@ -274,3 +274,23 @@ console.log("ALL PASS 4");
   assert.equal(hasFurniture("flat"), false); assert.equal(buildFurniture("flat", {}), null);
   console.log("ALL PASS furniture3d");
 }
+
+{
+  const { parseFtIn, fmtFtIn } = await import("../src/units.js");
+  const close = (a, b) => Math.abs(a - b) < 1e-6;
+  assert.ok(close(parseFtIn(`6.25"`), 6.25 / 12), "decimal inches parse");
+  assert.ok(close(parseFtIn(`3' 6.3"`), 3 + 6.3 / 12), "feet plus decimal inches parse");
+  assert.equal(fmtFtIn(6.3 / 12), `6.3"`);
+  assert.equal(fmtFtIn(3 + 6.3 / 12), `3'-6.3"`);
+  assert.equal(fmtFtIn(3.5), `3'-6"`);
+  assert.equal(fmtFtIn(6.25 / 12), `6 1/4"`);
+  assert.ok(close(parseFtIn(fmtFtIn(3 + 6.3 / 12)), 3 + 6.3 / 12), "decimal offset round-trips");
+  assert.equal(fmtFtIn(0), `0'`);
+  console.log("ALL PASS decimal offsets");
+}
+{
+  const { parseFtIn, fmtFtIn } = await import("../src/units.js");
+  for (const ft of [3.5, 8.5, 10 + 3 / 12, 2 + 7.5 / 12, 0.5]) assert.ok(Math.abs(parseFtIn(fmtFtIn(ft)) - ft) < 1e-6, `${fmtFtIn(ft)} round-trips`);
+  assert.ok(Math.abs(parseFtIn("8'6\"") - 8.5) < 1e-6 && Math.abs(parseFtIn("8-6") - 8.5) < 1e-6 && Math.abs(parseFtIn("-3'") + 3) < 1e-6);
+  console.log("ALL PASS ft-in round trip");
+}

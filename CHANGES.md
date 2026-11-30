@@ -3,6 +3,11 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Stage offset in feet and inches
+- Venue editor: "Offset from SR Wall" and "Offset from US Wall" take feet and inches (for example `2'-6.5"`), including decimal inches. Stored as feet, so existing files are unchanged.
+- Values off the 1/8" grid now show as decimal inches instead of being rounded.
+- Fixed: a value shown as `3'-6"` was read back as 2'-6" when typed. Every feet-inches box was affected.
+
 ## 3D furniture and windows
 - **Furniture models:** chair (legs, seat, back), table, round table (pedestal and base), stool, sofa (arms, seat and back cushions), bed (frame, mattress, headboard, footboard, pillows, blanket) and podium (sloped reading desk). Columns get a base, shaft and capital.
 - **Windows:** a real frame with a cutout, glass, muntins and a sill, instead of a floating box. The glass doesn't block the sightline check.
