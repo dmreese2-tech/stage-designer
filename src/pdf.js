@@ -155,6 +155,8 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
   const buildSvg = (group) => {
     const c = clone.cloneNode(true);
     const g = c.querySelector("g");
+    // set-piece sheets show the set only: no light fixtures or beams (battens/pipes stay)
+    if (group) c.querySelectorAll("[data-fx]").forEach(n => n.setAttribute("display", "none"));
     if (group && g) {
       const NS = "http://www.w3.org/2000/svg";
       const vbW = rW + margin * 2;
