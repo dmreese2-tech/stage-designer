@@ -431,3 +431,54 @@ console.log("ALL PASS 4");
   assert.ok(csv[0].includes("Tilt (deg)") && csv[1].includes('"45"') && csv[1].includes('"0"'), "csv has tilt and pan");
   console.log("ALL PASS tilt");
 }
+
+{
+  const { sharedFields, fieldValue, applyBulk, lockedCount } = await import("../src/bulkProps.js");
+  const { GRID } = await import("../src/constants.js");
+  const { aimTarget } = await import("../src/lighting.js");
+  const keys = (picked) => sharedFields(picked).map((f) => f.key);
+  const fl = (id, o = {}) => ({ id, type: "flat", category: "set", layer: "set", x: 100, y: 100, w: 80, h: 10, rotation: 0, elevation: 0, ...o });
+  const lt = (id, o = {}) => ({ id, type: "ellipsoidal", category: "lighting", layer: "lighting", x: 200, y: 200, z: 15.5, mount: "free", ...o });
+  const els = [fl("f1", { color: "#111111" }), fl("f2", { color: "#222222", elevation: 12 }), lt("l1", { focusAngle: 26 }), lt("l2", { focusAngle: 36, aim: { x: 200, y: 300 } }),
+    { id: "b1", type: "batten", category: "lighting", layer: "battens", x1: 0, y1: 50, x2: 400, y2: 50 }, { id: "w1", type: "wall", category: "set", layer: "set", x1: 0, y1: 0, x2: 100, y2: 0 }];
+  const P = (...ids) => els.filter((e) => ids.includes(e.id));
+  // only properties every selected element has are offered
+  assert.ok(keys(P("f1", "f2")).includes("color") && keys(P("f1", "f2")).includes("elevation") && keys(P("f1", "f2")).includes("w"), "flats share size and colour");
+  assert.ok(!keys(P("f1", "f2")).includes("gelCode"), "flats do not offer gel");
+  assert.ok(keys(P("l1", "l2")).includes("gelCode") && keys(P("l1", "l2")).includes("tilt") && keys(P("l1", "l2")).includes("focusAngle"), "fixtures share lighting fields");
+  const mixedSel = keys(P("f1", "l1")); assert.ok(mixedSel.includes("layer") && mixedSel.includes("label") && mixedSel.includes("notes"), "flat + fixture share layer, label, notes");
+  assert.ok(!mixedSel.includes("gelCode") && !mixedSel.includes("elevation") && !mixedSel.includes("color"), "and nothing that only one of them has");
+  assert.ok(keys(P("b1")).includes("trim") && keys(P("f1", "b1")).includes("layer") && !keys(P("f1", "b1")).includes("rotation"), "battens have no rotation");
+  assert.ok(!keys(P("w1", "f1")).includes("rotation"), "walls cannot rotate here");
+  assert.deepEqual(keys([]), []);
+  // mixed values
+  let v = fieldValue(sharedFields(P("l1", "l2")).find((f) => f.key === "focusAngle"), P("l1", "l2"), { elevation: els }); assert.equal(v.mixed, true);
+  v = fieldValue(sharedFields(P("f1", "f2")).find((f) => f.key === "w"), P("f1", "f2"), {}); assert.equal(v.mixed, false); assert.ok(Math.abs(v.value - 80 / GRID) < 1e-9);
+  v = fieldValue(sharedFields(P("f1", "f2")).find((f) => f.key === "elevation"), P("f1", "f2"), {}); assert.equal(v.mixed, true, "different elevations are mixed");
+  // apply: every selected element changes, others do not
+  let out = applyBulk(els, ["f1", "f2"], "elevation", 24); assert.equal(out.find((e) => e.id === "f1").elevation, 24); assert.equal(out.find((e) => e.id === "f2").elevation, 24);
+  assert.equal(out.find((e) => e.id === "l1").elevation, undefined, "unselected elements are untouched"); assert.equal(els.find((e) => e.id === "f2").elevation, 12, "input is not mutated");
+  out = applyBulk(els, ["f1", "f2"], "w", 6); assert.equal(out.find((e) => e.id === "f1").w, 6 * GRID);
+  out = applyBulk(els, ["f1", "f2"], "motion", true); assert.equal(out[0].motion, "moving"); out = applyBulk(out, ["f1"], "motion", false); assert.equal(out[0].motion, undefined);
+  out = applyBulk(els, ["f1", "l1"], "layer", "notes"); assert.ok(out[0].layer === "notes" && out[2].layer === "notes");
+  // locked layers are skipped and counted
+  out = applyBulk(els, ["f1", "f2"], "elevation", 6, { layerLocked: { set: true } }); assert.equal(out, els, "nothing changes when everything is locked");
+  out = applyBulk(els, ["f1", "l1"], "notes", "hi", { layerLocked: { set: true } }); assert.equal(out[0].notes, undefined); assert.equal(out[2].notes, "hi");
+  assert.equal(lockedCount(els, ["f1", "l1"], { set: true }), 1);
+  // tilt on fixtures: each keeps its own aim line and pan; both end at 60 degrees
+  out = applyBulk(els, ["l1", "l2"], "tilt", 60, { battens: [] });
+  for (const id of ["l1", "l2"]) { const e = out.find((x) => x.id === id); assert.ok(Math.abs(aimTarget(e, out).tiltDeg - 60) < 1e-6, id + " tilt"); }
+  assert.ok(Math.abs(aimTarget(out.find((x) => x.id === "l2"), out).panDeg) < 1e-6, "l2 keeps its pan");
+  out = applyBulk(els, ["l1", "l2"], "pan", 30); assert.ok(Math.abs(aimTarget(out.find((x) => x.id === "l2"), out).panDeg - 30) < 1e-6);
+  // opening flats
+  const dr = (id) => ({ id, type: "door_flat", category: "set", layer: "set", x: 0, y: 0, w: 80, h: 10 });
+  const doors = [dr("d1"), { ...dr("d2"), construction: { openW: 36 } }];
+  assert.ok(keys(doors).includes("hinge") && keys(doors).includes("openW") && !keys(doors).includes("archRise"));
+  out = applyBulk(doors, ["d1", "d2"], "openW", 34); assert.equal(out[0].construction.openW, 34); assert.equal(out[1].construction.openW, 34);
+  out = applyBulk(doors, ["d1", "d2"], "hinge", "right"); assert.equal(out[0].hinge, "right");
+  out = applyBulk(doors, ["d1", "d2"], "showSwing", false); assert.equal(out[0].showSwing, false); out = applyBulk(out, ["d1"], "showSwing", true); assert.equal(out[0].showSwing, undefined);
+  // clearing a height or mount height
+  out = applyBulk([fl("f1", { height: 120 })], ["f1"], "height", null); assert.equal(out[0].height, undefined);
+  out = applyBulk(els, ["l1", "l2"], "z", null); assert.equal(out[2].z, null);
+  console.log("ALL PASS bulk");
+}

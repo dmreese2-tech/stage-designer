@@ -3,6 +3,7 @@ import { useState, useRef } from "react";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, SET_DEFS, LAYERS, MOUNTS } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
 import { isOpeningFlat, getOpening } from "./openings.js";
+import { sharedFields, fieldValue, applyBulk, lockedCount } from "./bulkProps.js";
 // panels.jsx — properties, group-selection and underlay panels, plus the feet-inches input.
 // Controlled text field that accepts feet-and-inches. value is in feet; onCommit gets feet.
 export function FtInInput({ value, onCommit, width = 70, placeholder }) {
@@ -103,9 +104,62 @@ export function elBounds(el) {
   return { l:(el.x||0)-hx, r:(el.x||0)+hx, t:(el.y||0)-hy, b:(el.y||0)+hy };
 }
 
+// ── One row of the "edit all selected" section ─────────────────────────────
+const bulkBox = { width:"100%", background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"4px 6px", fontSize:11, fontFamily:"inherit", boxSizing:"border-box" };
+const MIXED = "— mixed —";
+// text, number and degree boxes commit on Enter or blur so typing is not cut off by the plan redrawing
+function BulkText({ field, mixed, value, onApply }) {
+  const [txt, setTxt] = useState(null);
+  const multi = field.kind === "textarea";
+  const shown = txt ?? (mixed || value === undefined || value === null ? "" : String(value));
+  const commit = () => {
+    if (txt === null) return;
+    if (field.kind === "text" || multi) onApply(txt);
+    else { const v = parseFloat(txt); if (Number.isFinite(v)) onApply(v); }
+    setTxt(null);
+  };
+  const props = { value:shown, placeholder:mixed ? MIXED : "", onChange:e=>setTxt(e.target.value), onBlur:commit, style:bulkBox,
+    onKeyDown:e=>{ if (e.key==="Escape") setTxt(null); else if (e.key==="Enter" && !multi) e.currentTarget.blur(); } };
+  return multi ? <textarea rows={2} {...props} style={{ ...bulkBox, resize:"vertical" }}/> : <input type="text" inputMode={field.kind==="text" ? "text" : "decimal"} {...props}/>;
+}
+function BulkRow({ field, picked, ctx, onApply }) {
+  const { mixed, value } = fieldValue(field, picked, ctx);
+  let control;
+  if (field.kind === "ftin") {
+    control = <FtInInput width="100%" value={mixed ? "" : value} placeholder={mixed ? MIXED : ""} onCommit={v=>{ if (v !== null) onApply(v); else if (field.clearable) onApply(null); }}/>;
+  } else if (field.kind === "select") {
+    const opts = field.options(ctx);
+    control = (
+      <select value={mixed ? "__mixed" : value} onChange={e=>onApply(e.target.value)} style={bulkBox}>
+        {mixed && <option value="__mixed" disabled>{MIXED}</option>}
+        {opts.map(([v,l])=><option key={v} value={v}>{l}</option>)}
+      </select>);
+  } else if (field.kind === "check") {
+    control = <input type="checkbox" checked={!mixed && !!value} ref={el=>{ if (el) el.indeterminate = mixed; }} onChange={e=>onApply(e.target.checked)}/>;
+  } else if (field.kind === "color") {
+    control = (
+      <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+        <input type="color" value={mixed ? "#888888" : value} onChange={e=>onApply(e.target.value)} style={{ flex:1, height:28, background:COLORS.bg, border:`1px solid ${COLORS.border}`, borderRadius:4, cursor:"pointer", opacity:mixed?0.5:1 }}/>
+        {mixed && <span style={{ fontSize:10, color:COLORS.textDim }}>{MIXED}</span>}
+      </div>);
+  } else control = <BulkText field={field} mixed={mixed} value={value} onApply={onApply}/>;
+  return (
+    <div style={{ marginBottom:7 }}>
+      <div style={{ fontSize:9, color:COLORS.textDim, marginBottom:2 }}>{field.label}</div>
+      {control}
+    </div>
+  );
+}
+
 // ── Panel shown while several elements are selected ───────────────────────
-export function GroupPanel({ onRotate, ids, elements, onCopy, onDuplicate, onDelete, onClear, moveZ, onAlign, onDistribute }) {
+export function GroupPanel({ onRotate, ids, elements, onCopy, onDuplicate, onDelete, onClear, moveZ, onAlign, onDistribute, setElements, layerLocked = {}, battens = [], shop }) {
   const picked = elements.filter(e => ids.includes(e.id));
+  const ctx = { elements, shop, battens };
+  const fields = setElements ? sharedFields(picked) : [];
+  const groups = [...new Set(fields.map(f => f.group))];
+  const locked = lockedCount(elements, ids, layerLocked);
+  // one setElements call = one undo step, however many elements change
+  const apply = (key, value) => setElements(prev => applyBulk(prev, ids, key, value, { layerLocked, shop, battens }));
   const counts = {};
   picked.forEach(e => {
     const name = e.type === "wall" ? "Wall" : e.type === "batten" ? "Batten" : e.type === "textlabel" ? "Text label" : e.type === "pin" ? "Comment pin"
@@ -127,6 +181,22 @@ export function GroupPanel({ onRotate, ids, elements, onCopy, onDuplicate, onDel
       <div style={{ fontSize:10, color:COLORS.textDim, lineHeight:1.5, marginBottom:10 }}>
         Drag any selected item to move them all. Arrow keys nudge the group. Shift+click adds or removes an item.
       </div>
+      {setElements && (
+        <div style={{ marginBottom:12, padding:8, border:`1px solid ${COLORS.border}`, borderRadius:4 }}>
+          <div style={{ fontSize:9, color:COLORS.textDim, letterSpacing:1, marginBottom:2 }}>EDIT ALL SELECTED</div>
+          <div style={{ fontSize:10, color:COLORS.textDim, lineHeight:1.4, marginBottom:8 }}>
+            {fields.length ? "Properties every selected item has. A change applies to all of them." : "These items have no editable properties in common."}
+            {locked > 0 && ` ${locked} item${locked>1?"s":""} on a locked layer will not change.`}
+          </div>
+          {groups.map((g,gi)=>(
+            <details key={g} open={gi===0} style={{ marginBottom:6 }}>
+              <summary style={{ fontSize:10, color:COLORS.accent, cursor:"pointer", marginBottom:6 }}>{g}</summary>
+              {fields.filter(f=>f.group===g).map(f=>(
+                <BulkRow key={f.key} field={f} picked={picked} ctx={ctx} onApply={v=>apply(f.key, v)}/>
+              ))}
+            </details>
+          ))}
+        </div>)}
       <div style={{ display:"flex", gap:6 }}>
         <button onClick={onCopy} style={{ ...btn, flex:1 }}>⎘ Copy</button>
         <button onClick={onDuplicate} style={{ ...btn, flex:1 }}>⧉ Duplicate</button>

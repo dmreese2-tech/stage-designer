@@ -3,6 +3,12 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Bulk edit
+- Select several items and the right-hand panel has an "Edit all selected" section with every property the selected items have in common: label, layer, notes, moves between scenes, colour, rotation, size, height, raised-off-floor, and for fixtures gel, focus angle, wattage, mount, mount height, batten, tilt and pan; for battens load capacity and trim; for door and arch flats the opening size, hinge and swing.
+- A property only shows when every selected item has it. If the items disagree, the box says "— mixed —"; type or pick a value to set it on all of them.
+- One change is one Undo step, however many items it touches. Items on a locked layer are skipped, and the panel says how many.
+- Left out on purpose: channel and DMX address (each must be unique; use Auto-number in the paperwork), and X/Y position (use Align and Distribute).
+
 ## Fixture tilt and pan
 - Properties > Aim: new Tilt and Pan boxes for every fixture. Tilt is degrees below horizontal (90 = straight down, 0 = level, negative = up); pan is degrees from straight downstage, positive toward stage left.
 - Typing a tilt or pan moves the aim point to match, and editing the aim point updates the tilt and pan shown, so the plot, 3D view and paperwork always agree. Fixtures already focused by aim point keep their exact beam.
