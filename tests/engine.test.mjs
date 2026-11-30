@@ -254,3 +254,23 @@ console.log("ALL PASS 4");
   assert.ok(fl.group.position.y >= 1.1, "a floor-mounted fixture sits on a stand above the floor");
   console.log("ALL PASS fixtures3d");
 }
+
+// 3D furniture models stay inside the piece's footprint and height
+{
+  const THREE = await import("three");
+  const { buildFurniture, hasFurniture } = await import("../src/furniture3d.js");
+  const cases = { chair: [2, 2, 18], table: [5, 2.5, 30], round_table: [5, 5, 30], stool: [2, 2, 24], sofa: [6.7, 2.7, 32], bed: [5, 6.7, 24], podium: [2.5, 2.5, 42], column: [3.3, 3.3, 96], window: [4, 0.4, 48], door: [3, 0.4, 80] };
+  for (const [type, [W, D, hIn]] of Object.entries(cases)) {
+    assert.ok(hasFurniture(type), `${type} has a model`);
+    const parts = buildFurniture(type, { W, D, hIn, color: "#886644" });
+    assert.ok(parts.length >= 3, `${type} is built from several parts`);
+    const box = new THREE.Box3(); parts.forEach((m) => { m.updateMatrixWorld(true); box.expandByObject(m); });
+    assert.ok(box.min.y > -0.3 && box.min.y < 0.2, `${type} sits on the floor (min y ${box.min.y.toFixed(2)})`);
+    const pad = type === "window" ? 0.45 : type === "bed" ? 0.2 : 0.35;
+    assert.ok(box.max.x - box.min.x <= W + pad && box.max.z - box.min.z <= D + pad + (type === "bed" || type === "podium" ? 0.3 : 0), `${type} stays within its footprint`);
+    const tall = box.max.y * 12, extra = { chair: 1.9, bed: 1.6, podium: 1.15, window: 1.0, sofa: 1.0, door: 1.0, table: 1.0, round_table: 1.0, stool: 1.0, column: 1.0 }[type];
+    assert.ok(tall <= hIn * extra + 8 && tall >= hIn * 0.6, `${type} height ${tall.toFixed(0)} in is near ${hIn} in`);
+  }
+  assert.equal(hasFurniture("flat"), false); assert.equal(buildFurniture("flat", {}), null);
+  console.log("ALL PASS furniture3d");
+}

@@ -3,6 +3,13 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## 3D furniture and windows
+- **Furniture models:** chair (legs, seat, back), table, round table (pedestal and base), stool, sofa (arms, seat and back cushions), bed (frame, mattress, headboard, footboard, pillows, blanket) and podium (sloped reading desk). Columns get a base, shaft and capital.
+- **Windows:** a real frame with a cutout, glass, muntins and a sill, instead of a floating box. The glass doesn't block the sightline check.
+- **Swing doors:** the standalone Door piece gets a frame, a closed leaf and a knob.
+- **Orientation:** the back of a chair, sofa, bed or podium is the top (upstage) edge of the piece on the plan, so it faces the audience until you rotate it. Parts scale to the piece's footprint and height from Properties.
+- Practical lamps and stairs are unchanged.
+
 ## 3D light fixtures
 - Every fixture type now has its own 3D model instead of one grey cylinder: ellipsoidal (barrel, shutter section, lens tube), Fresnel (barn doors), PAR can, LED wash, strobe, hazer, moving head (base, yoke arms and head), strip light and follow spot.
 - Fixtures hang from the pipe on a yoke and C-clamp. Floor and boom mounted ones sit on a stand. Fixtures with an aim point tilt and pan so the lens points down the beam, and the beam cone starts at the lens.
