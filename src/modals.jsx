@@ -122,7 +122,13 @@ export function PageSetupModal({ onClose }) {
         <Btn active={st.orient==="landscape"} onClick={()=>change({ orient:"landscape" })}>Landscape</Btn>
         <Btn active={st.orient==="portrait"} onClick={()=>change({ orient:"portrait" })}>Portrait</Btn>
       </div>
-      <div style={{ fontSize:10, color:COLORS.textDim, lineHeight:1.5 }}>Applies to the plot and schedule exports. Every page gets the same header and footer with page numbers, and tables break between rows. Choose the same paper in the browser's print dialog if it asks (margins: none).</div>
+      <div style={{ fontSize:11, color:COLORS.textDim, marginBottom:4 }}>Extra Plot PDF pages</div>
+      {[["setOnly","Set and pipes only (no fixtures)"],["fixturesOnly","Fixtures only (no focus markings)"],["battens","One page per batten, with fixture focus"]].map(([k,lbl])=>(
+        <label key={k} style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color:COLORS.text, marginBottom:6, cursor:"pointer" }}>
+          <input type="checkbox" checked={st.plot[k]} onChange={e=>change({ plot:{ ...st.plot, [k]:e.target.checked } })}/>{lbl}
+        </label>
+      ))}
+      <div style={{ fontSize:10, color:COLORS.textDim, lineHeight:1.5, marginTop:8 }}>Applies to the plot and schedule exports. Every page gets the same header and footer with page numbers, and tables break between rows. Choose the same paper in the browser's print dialog if it asks (margins: none).</div>
     </Dialog>
   );
 }

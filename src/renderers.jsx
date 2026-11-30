@@ -38,7 +38,7 @@ export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, beam=n
   return (
     <g transform={`translate(${x},${y})`}>
       {beam && (
-        <g transform={`rotate(${-beam.panDeg})`} pointerEvents="none">
+        <g data-part="beam" transform={`rotate(${-beam.panDeg})`} pointerEvents="none">
           <polygon points={`0,0 ${-r},${run} ${r},${run}`} fill={beamColor} fillOpacity={0.12} stroke={beamColor} strokeWidth={1} strokeDasharray="4,3" opacity={0.6}/>
           <ellipse cx={0} cy={run} rx={r} ry={Math.max(rEnd, 0.5)} fill={beamColor} fillOpacity={0.18} stroke={beamColor} strokeWidth={1} opacity={0.7}/>
         </g>)}
@@ -49,7 +49,7 @@ export function FixtureSVG({ def, x, y, rotation=0, color, focused=false, beam=n
       </g>
       {beam && beam.aimed && (
         // a small pointer on the symbol showing which way the fixture is aimed
-        <g transform={`rotate(${-beam.panDeg})`} pointerEvents="none">
+        <g data-part="aim" transform={`rotate(${-beam.panDeg})`} pointerEvents="none">
           <polygon points={`0,${hh+9} -4,${hh+1} 4,${hh+1}`} fill="#ffffff" opacity={0.75}/>
         </g>)}
     </g>

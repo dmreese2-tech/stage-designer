@@ -763,7 +763,7 @@ export default function StageDesigner() {
     }
     if (el.type === "batten") {
       return (
-        <g key={el.id}>
+        <g key={el.id} data-batten={el.id}>
           <g
             onPointerDown={e=>{
               if (layerLocked.battens && (tool==="select" || tool==="delete")) return;
@@ -798,7 +798,7 @@ export default function StageDesigner() {
       const dx=el.x2-el.x1, dy=el.y2-el.y1;
       const ft = (Math.hypot(dx,dy)/GRID).toFixed(1);
       return (
-        <g key={el.id} onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)} style={{ cursor:"pointer" }}>
+        <g key={el.id} data-set="1" onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)} style={{ cursor:"pointer" }}>
           <line x1={el.x1} y1={el.y1} x2={el.x2} y2={el.y2} stroke={isSel?COLORS.selected:isHov?COLORS.hover:el.color} strokeWidth={el.thick||4} strokeLinecap="round"/>
           {isSel && <text x={(el.x1+el.x2)/2} y={(el.y1+el.y2)/2-8} fill={COLORS.selected} fontSize={10} textAnchor="middle">{ft}'</text>}
         </g>
@@ -809,7 +809,7 @@ export default function StageDesigner() {
       const gel = GEL_PRESETS.find(g=>g.code===el.gelCode);
       const gelHex = gel?.hex;
       return (
-        <g key={el.id} style={hoverStyle} onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)}>
+        <g key={el.id} data-fx={el.id} data-batten={el.battenId||""} style={hoverStyle} onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)}>
           <FixtureSVG def={{...def,w:el.w,h:el.h}} x={el.x} y={el.y} rotation={el.rotation} color={el.color} focused={el.focused} beam={beamFootprint(el, elements)} selected={isSel} gelHex={gelHex}/>
           {el.channel && <text x={el.x} y={el.y+(el.h/2)+14} fill={isSel?COLORS.selected:COLORS.textDim} fontSize={9} textAnchor="middle">Ch {el.channel}</text>}
           {isSel && <text x={el.x} y={el.y-(el.h/2)-6} fill={COLORS.selected} fontSize={9} textAnchor="middle">{el.label}</text>}
@@ -821,7 +821,7 @@ export default function StageDesigner() {
     }
     const def = SET_DEFS[el.type] || SET_DEFS.flat;
     return (
-      <g key={el.id} style={hoverStyle} onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)}>
+      <g key={el.id} data-set="1" style={hoverStyle} onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)}>
         {isOpeningFlat(el)
           ? <OpeningFlatSVG el={el} op={getOpening(el, shop)} selected={isSel} showSwing={showSwings && el.showSwing !== false}/>
           : <SetPieceSVG def={{...def,w:el.w,h:el.h}} x={el.x} y={el.y} rotation={el.rotation} color={el.color} selected={isSel} label={el.label}/>}

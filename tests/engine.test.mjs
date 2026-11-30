@@ -525,7 +525,8 @@ console.log("ALL PASS 4");
 // ── print engine ──
 {
   const { PAPERS, paperDims, normalizePrint, buildPrintDoc, DEFAULT_PRINT } = await import("../src/printDoc.js");
-  assert.deepEqual(normalizePrint(null), DEFAULT_PRINT); assert.deepEqual(normalizePrint({ paper: "nope", orient: "x" }), { paper: "letter", orient: "landscape" });
+  assert.deepEqual(normalizePrint(null), DEFAULT_PRINT); assert.deepEqual(normalizePrint({ paper: "nope", orient: "x" }), DEFAULT_PRINT);
+  assert.deepEqual(normalizePrint({ plot: { battens: false } }).plot, { setOnly: true, fixturesOnly: true, battens: false });
   assert.deepEqual(paperDims({ paper: "letter", orient: "landscape" }), { w: 11, h: 8.5 });
   assert.deepEqual(paperDims({ paper: "legal", orient: "portrait" }), { w: 8.5, h: 14 });
   assert.deepEqual(paperDims({ paper: "tabloid", orient: "landscape" }), { w: 17, h: 11 });
@@ -538,4 +539,22 @@ console.log("ALL PASS 4");
   assert.ok(html.includes("height: 26px; width: auto"), "logo is fixed-height so it cannot overlap text");
   assert.ok((html.match(/id="tpl-hdr"/g) || []).length === 1 && html.includes("Page \" + (i + 1) + \" of \""));
   console.log("ALL PASS print engine");
+}
+
+// ── plot pages ──
+{
+  const { battenGroups, plotPagePlan, focusRow } = await import("../src/plotPages.js");
+  const B = (id, y, label) => ({ id, type: "batten", category: "battens", x1: 0, y1: y, x2: 400, y2: y, label, trim: 20 });
+  const F = (id, ch, x, bid, extra = {}) => ({ id, type: "par", category: "lighting", channel: ch, x, y: 100, battenId: bid, w: 24, h: 24, ...extra });
+  const els = [B("up", 100, "3 Electric"), B("ds", 400, "1 Electric"), F("a", 2, 300, "ds"), F("b", 1, 100, "ds", { aim: { x: 100, y: 300 } }), F("c", 5, 50, "up"), F("d", 9, 10, null), F("e", 8, 20, "gone"), { id: "hz", type: "hazer", category: "lighting", battenId: "ds" }];
+  const g = battenGroups(els);
+  assert.deepEqual(g.groups.map((x) => x.batten.id), ["ds", "up"], "downstage batten first");
+  assert.deepEqual(g.groups[0].fixtures.map((f) => f.id), ["b", "a"], "by channel; hazers are not fixtures on the page");
+  assert.deepEqual(g.unhung.map((f) => f.id).sort(), ["d", "e"], "missing or absent batten -> off-batten page");
+  const pl = plotPagePlan(els, {}); assert.equal(pl.battens.length, 2); assert.ok(pl.setOnly && pl.fixturesOnly && pl.unhung.length === 2);
+  const off = plotPagePlan(els, { battens: false, setOnly: false }); assert.equal(off.battens.length, 0); assert.equal(off.unhung.length, 0); assert.ok(!off.setOnly && off.fixturesOnly);
+  assert.ok(!plotPagePlan([B("x", 10, "x")], {}).setOnly, "no fixtures: nothing extra");
+  const r = focusRow(els.find((f) => f.id === "b"), els); assert.equal(r.aim, "5.0' , 15.0'"); assert.ok(/°$/.test(r.tilt) && /°$/.test(r.pan));
+  assert.deepEqual([focusRow(els.find((f) => f.id === "a"), els).aim, focusRow(els.find((f) => f.id === "a"), els).tilt], ["—", "—"]);
+  console.log("ALL PASS plot pages");
 }
