@@ -384,3 +384,50 @@ console.log("ALL PASS 4");
   near(pointAlong([[0, 0], [10, 0]], 4).x, 4, "pointAlong"); near(sliceAlong([[0, 0], [10, 0]], 2, 5)[1][0], 5, "sliceAlong");
   console.log("ALL PASS access");
 }
+
+{
+  const { aimTarget, tiltPatch, panPatch, aimPatch, beamInfo, patchCSV } = await import("../src/lighting.js");
+  const { GRID } = await import("../src/constants.js");
+  const { buildMVRxml } = await import("../src/mvr.js");
+  const near = (a, b, m, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${m}: ${a} vs ${b}`);
+  const mk = (o) => ({ id: "a", type: "ellipsoidal", category: "lighting", x: 10 * GRID, y: 10 * GRID, z: 15.5, mount: "free", ...o });
+  const E = (l) => [l];
+  // no aim, no tilt: straight down
+  let a = aimTarget(mk({}), E(mk({}))); near(a.tiltDeg, 90, "straight down"); near(a.dir[2], -1, "dir down");
+  // aim 10 ft downstage and 10 ft down to head height: 45 degrees, pan 0
+  let l = mk({ aim: { x: 10 * GRID, y: 20 * GRID } }); a = aimTarget(l, E(l));
+  near(a.tiltDeg, 45, "tilt from the aim point"); near(a.panDeg, 0, "pan toward the audience"); near(a.tgt[2], 5.5, "lands at head height");
+  // aim toward stage left (+x) is positive pan; toward SR is negative
+  l = mk({ aim: { x: 20 * GRID, y: 10 * GRID } }); near(aimTarget(l, E(l)).panDeg, 90, "pan toward stage left", 0.01);
+  l = mk({ aim: { x: 0, y: 10 * GRID } }); near(aimTarget(l, E(l)).panDeg, -90, "pan toward stage right", 0.01);
+  // beamInfo is unchanged for an aimed fixture and an unaimed one
+  l = mk({ z: 12, aim: { x: 10 * GRID + 10 * GRID, y: 10 * GRID + 10 * GRID } }); near(beamInfo(l, E(l)).throwFt, Math.hypot(Math.hypot(10, 10), 6.5), "throw with aim");
+  l = mk({ z: 12 }); near(beamInfo(l, E(l)).throwFt, 6.5, "throw without aim");
+  // typing a tilt moves the aim point: tilt 45 from 15.5 ft up lands 10 ft away on the pan line
+  l = mk({ aim: { x: 10 * GRID, y: 30 * GRID } });
+  let patch = tiltPatch(l, E(l), 45); near(patch.tilt, 45, "tilt stored"); near(patch.pan, 0, "pan kept");
+  near(patch.aim.x / GRID, 10, "aim stays on the pan line"); near(patch.aim.y / GRID, 20, "aim lands 10 ft away");
+  let l2 = { ...l, ...patch }; near(aimTarget(l2, E(l2)).tiltDeg, 45, "tilt reads back"); near(beamInfo(l2, E(l2)).run, 10, "run");
+  // steeper tilt pulls the aim in, shallower pushes it out
+  patch = tiltPatch(l, E(l), 60); near(patch.aim.y / GRID - 10, 10 / Math.tan(60 * Math.PI / 180), "60 degrees lands closer", 1e-6);
+  // tilt on a fixture with no aim creates an aim point where the beam lands
+  l = mk({}); patch = tiltPatch(l, E(l), 45); assert.ok(patch.aim, "aim created"); near(patch.aim.y / GRID, 10 + 10, "lands downstage");
+  // a low fixture tilted down lands on the floor; level or upward tilt creates no aim
+  l = mk({ z: 3 }); patch = tiltPatch(l, E(l), 30); near(patch.aim.y / GRID - 10, 3 / Math.tan(30 * Math.PI / 180), "floor landing", 1e-6);
+  l = mk({}); patch = tiltPatch(l, E(l), 0); assert.equal(patch.aim, undefined, "level tilt has no landing"); l2 = { ...l, ...patch }; near(aimTarget(l2, E(l2)).dir[2], 0, "level beam");
+  l = mk({}); patch = tiltPatch(l, E(l), -20); l2 = { ...l, ...patch }; assert.ok(aimTarget(l2, E(l2)).dir[2] > 0.3, "negative tilt points up");
+  // pan swings the aim around the fixture at the same distance
+  l = mk({ aim: { x: 10 * GRID, y: 20 * GRID } }); patch = panPatch(l, E(l), 90);
+  near(patch.aim.x / GRID, 20, "pan 90 puts the aim toward SL", 1e-6); near(patch.aim.y / GRID, 10, "same distance", 1e-6);
+  l2 = { ...l, ...patch }; near(aimTarget(l2, E(l2)).panDeg, 90, "pan reads back"); near(aimTarget(l2, E(l2)).tiltDeg, 45, "tilt is kept", 1e-6);
+  // moving the aim point afterwards makes the aim decide again
+  l = mk({ tilt: 30, pan: 0, aim: { x: 10 * GRID, y: 14 * GRID } }); l2 = { ...l, ...aimPatch({ x: 10 * GRID, y: 20 * GRID }) };
+  near(aimTarget(l2, E(l2)).tiltDeg, 45, "aim point wins after it is edited");
+  // pan is kept when the aim sits on the fixture (straight down)
+  l = mk({ pan: 40, tilt: 90, aim: { x: 10 * GRID, y: 10 * GRID } }); near(aimTarget(l, E(l)).panDeg, 40, "pan kept at 90 degrees tilt");
+  // MVR and CSV carry the new angle
+  const m = buildMVRxml([mk({ tilt: 45, pan: 0, aim: { x: 10 * GRID, y: 20 * GRID } })]); assert.ok(m.includes("Fixture"), "mvr builds");
+  const csv = patchCSV([mk({ aim: { x: 10 * GRID, y: 20 * GRID } })], () => "Ellipsoidal").split("\n");
+  assert.ok(csv[0].includes("Tilt (deg)") && csv[1].includes('"45"') && csv[1].includes('"0"'), "csv has tilt and pan");
+  console.log("ALL PASS tilt");
+}

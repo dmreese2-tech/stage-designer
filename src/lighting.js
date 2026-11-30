@@ -39,15 +39,55 @@ export function mountHeightFt(el, elements) {
 }
 export const AIM_HEIGHT_FT = 5.5;   // beams land at head height unless the aim is on the floor
 
+// Where a fixture points. The aim point (plan X/Y) and the tilt/pan angles are two ways to say the same thing:
+//  - tilt is degrees below horizontal (90 = straight down, 0 = horizontal, negative = up);
+//  - pan is degrees from straight downstage (toward the audience), positive toward stage left.
+// With an aim point and no tilt, the beam runs to head height at the aim point (or horizontally for a low fixture), as before.
+// Once a tilt is set it decides the angle: the beam lands at head height, or on the floor from a low fixture.
+// Editing either one updates the other (see tiltPatch / panPatch / aimPatch), so the plot, 3D view, MVR and schedule always agree.
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+export function aimTarget(el, elements) {
+  const h = mountHeightFt(el, elements), px = el.x / GRID, py = el.y / GRID, pos = [px, py, h];
+  const hasTilt = isNum(el.tilt);
+  const adx = el.aim ? el.aim.x / GRID - px : 0, ady = el.aim ? el.aim.y / GRID - py : 0;
+  const panRad = Math.hypot(adx, ady) > 1e-6 ? Math.atan2(adx, ady) : (isNum(el.pan) ? el.pan * RAD : 0);
+  const out = (tgt, dir, tilt, pan) => ({ pos, tgt, dir, tiltDeg: tilt, panDeg: pan, throwFt: Math.hypot(tgt[0] - px, tgt[1] - py, tgt[2] - h) });
+  if (!el.aim && !hasTilt) return out([px, py, 0], [0, 0, -1], 90, isNum(el.pan) ? el.pan : 0);
+  if (hasTilt) {
+    const t = Math.max(-90, Math.min(90, el.tilt)), ct = Math.cos(t * RAD), st = Math.sin(t * RAD);
+    const dir = [Math.sin(panRad) * ct, Math.cos(panRad) * ct, -st], landZ = h > AIM_HEIGHT_FT ? AIM_HEIGHT_FT : 0, drop = h - landZ;
+    const L = t > 0.01 && drop > 0.001 ? drop / st : 10;
+    return out([px + dir[0] * L, py + dir[1] * L, h + dir[2] * L], dir, t, panRad * DEG);
+  }
+  const tz = Math.min(AIM_HEIGHT_FT, h), v = [adx, ady, tz - h], L = Math.hypot(...v);
+  if (L < 1e-6) return out([px, py, 0], [0, 0, -1], 90, isNum(el.pan) ? el.pan : 0);
+  return out([px + adx, py + ady, tz], v.map((c) => c / L), Math.atan2(-v[2], Math.hypot(adx, ady)) * DEG, panRad * DEG);
+}
+const r1 = (n) => Math.round(n * 1000) / 1000;
+// The changes to store when the tilt is typed in: the aim point (when there is one, or the beam lands somewhere) moves to match.
+export function tiltPatch(el, elements, tilt) {
+  const T = Math.max(-90, Math.min(90, tilt)), cur = aimTarget(el, elements), patch = { tilt: T, pan: r1(cur.panDeg) };
+  const next = aimTarget({ ...el, ...patch }, elements), lands = T > 0.01 && Math.abs(next.tgt[2] - next.pos[2]) > 0.001;
+  if (el.aim || lands) patch.aim = { x: next.tgt[0] * GRID, y: next.tgt[1] * GRID };
+  return patch;
+}
+// Panning swings the aim point round the fixture at the same distance.
+export function panPatch(el, elements, pan) {
+  const patch = { pan }, run = el.aim ? Math.hypot(el.aim.x - el.x, el.aim.y - el.y) : 0;
+  if (run > 1e-6) patch.aim = { x: el.x + run * Math.sin(pan * RAD), y: el.y + run * Math.cos(pan * RAD) };
+  return patch;
+}
+// A new aim point decides the angle again, so a typed tilt is dropped.
+export const aimPatch = (aim) => ({ aim, tilt: undefined });
+
 // Throw distance and beam diameter from hang height, aim point and field angle.
 export function beamInfo(el, elements) {
-  const sp = specOf(el);
-  const h = mountHeightFt(el, elements);
-  const ax = el.aim ? el.aim.x : el.x, ay = el.aim ? el.aim.y : el.y;
-  const run = Math.hypot(ax - el.x, ay - el.y) / GRID, drop = Math.max(0, h - AIM_HEIGHT_FT);
-  const throwFt = Math.hypot(run, drop);
+  const sp = specOf(el), t = aimTarget(el, elements), h = t.pos[2];
+  const run = Math.hypot(t.tgt[0] - t.pos[0], t.tgt[1] - t.pos[1]);
+  const throwFt = !el.aim && !isNum(el.tilt) ? Math.max(0, h - AIM_HEIGHT_FT) : t.throwFt;   // no aim yet: straight down to head height
   const dia = sp.angle > 0 ? 2 * throwFt * Math.tan((sp.angle * Math.PI) / 360) : 0;
-  return { height: h, run, throwFt, dia, angle: sp.angle, aimed: !!el.aim };
+  return { height: h, run, throwFt, dia, angle: sp.angle, aimed: !!el.aim || isNum(el.tilt), tilt: t.tiltDeg, pan: t.panDeg };
 }
 
 // ── Patch ───────────────────────────────────────────────────────────────────
@@ -121,10 +161,10 @@ export function equipmentKey(elements, label) {
 export function patchCSV(elements, label) {
   const q = (c) => `"${String(c ?? "").replace(/"/g, '""')}"`;
   const bl = {}; elements.filter((e) => e.type === "batten").forEach((b) => { bl[b.id] = b.label || "Batten"; });
-  const rows = [["Channel", "Dimmer", "Universe", "Address", "Footprint", "Position", "Unit type", "Wattage", "Weight (lb)", "Colour", "Mount height (ft)", "Focus angle", "Notes"]];
+  const rows = [["Channel", "Dimmer", "Universe", "Address", "Footprint", "Position", "Unit type", "Wattage", "Weight (lb)", "Colour", "Mount height (ft)", "Focus angle", "Tilt (deg)", "Pan (deg)", "Notes"]];
   elements.filter(isFixture).sort((a, b) => (a.channel || 0) - (b.channel || 0)).forEach((l) => {
-    const sp = specOf(l);
-    rows.push([l.channel, l.dimmer, l.universe, l.address, sp.footprint, bl[l.battenId] || "", label(l), sp.watts, sp.lb, l.gelCode && l.gelCode !== "Open" ? l.gelCode : "", Math.round(mountHeightFt(l, elements) * 10) / 10, sp.angle || "", l.notes]);
+    const sp = specOf(l), at = l.aim || isNum(l.tilt) ? aimTarget(l, elements) : null;
+    rows.push([l.channel, l.dimmer, l.universe, l.address, sp.footprint, bl[l.battenId] || "", label(l), sp.watts, sp.lb, l.gelCode && l.gelCode !== "Open" ? l.gelCode : "", Math.round(mountHeightFt(l, elements) * 10) / 10, sp.angle || "", at ? Math.round(at.tiltDeg * 10) / 10 : "", at ? Math.round(at.panDeg * 10) / 10 : "", l.notes]);
   });
   return rows.map((r) => r.map(q).join(",")).join("\n");
 }

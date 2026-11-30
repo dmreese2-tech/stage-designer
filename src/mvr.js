@@ -2,7 +2,7 @@
 // MVR is Z-up, millimetres. The plan is X across, plan-Y toward the audience, so world Y = -plan Y (upstage is +Y).
 // Fixtures are written WITHOUT a GDTF model (GDTFSpec empty): positions, aim, patch, ID and colour carry over, and you pick the real model in the receiving software.
 import { GRID, FIXTURE_DEFS } from "./constants.js";
-import { isFixture, mountHeightFt, gelHex, specOf, AIM_HEIGHT_FT } from "./lighting.js";
+import { isFixture, mountHeightFt, gelHex, specOf, aimTarget } from "./lighting.js";
 
 const MM = 304.8;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
@@ -36,7 +36,7 @@ export function buildMVRxml(elements, { title = "Stage Designer plot", glbName =
   const label = (l) => (l.label && l.label !== l.type ? l.label : FIXTURE_DEFS[l.type]?.label || l.type);
   const fx = (l) => {
     const h = mountHeightFt(l, elements), o = [(l.x / GRID) * MM, -(l.y / GRID) * MM, (h + floorFt) * MM];
-    const tgt = l.aim ? [(l.aim.x / GRID) * MM, -(l.aim.y / GRID) * MM, (Math.min(AIM_HEIGHT_FT, h) + floorFt) * MM] : [o[0], o[1], floorFt * MM];
+    const at = aimTarget(l, elements), tgt = [at.tgt[0] * MM, -at.tgt[1] * MM, (at.tgt[2] + floorFt) * MM];
     const dir = [tgt[0] - o[0], tgt[1] - o[1], tgt[2] - o[2]];
     const abs = l.universe && l.address ? (l.universe - 1) * 512 + l.address : null;
     const [x, y, Y] = hexToXyY(l.gelCode && l.gelCode !== "Open" ? gelHex(l.gelCode) : "#ffffff");
