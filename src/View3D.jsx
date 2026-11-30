@@ -12,6 +12,7 @@ import { useViewport } from "./layout.jsx";
 import { stageOutline, DEFAULT_HEIGHT_IN } from "./stage.js";
 import { isOpeningFlat, getOpening } from "./openings.js";
 import { buildFixture } from "./fixtures3d.js";
+import { stageHeightFt, zoneHeightFt, floorHeightAt } from "./heights.js";
 import { hasFurniture, buildFurniture } from "./furniture3d.js";
 import { isFixture, mountHeightFt, specOf, gelHex, trimFt, AIM_HEIGHT_FT, DEFAULT_HANG_FT } from "./lighting.js";
 
@@ -101,7 +102,9 @@ function buildScene(opts) {
   const rW = venue.roomW || 36, rH = venue.roomH || 32, ox = -(venue.stageOffX || 0), oy = -(venue.stageOffY || 0);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(rW, rH), mat(venue.roomColor || "#111118")); floor.rotation.x = -Math.PI / 2; floor.position.set(ox + rW / 2, -0.02, oy + rH / 2); scene.add(floor);
   (venue.audience || []).forEach((az) => {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(az.w, az.h), mat(az.color || venue.audienceColor || "#1a2a1a")); p.rotation.x = -Math.PI / 2; p.position.set(ox + az.x + az.w / 2, 0.01, oy + az.y + az.h / 2); scene.add(p);
+    const zh = zoneHeightFt(az), col = mat(az.color || venue.audienceColor || "#1a2a1a");
+    if (zh > 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(az.w, zh, az.h), col); b.position.set(ox + az.x + az.w / 2, zh / 2, oy + az.y + az.h / 2); scene.add(b); }
+    else { const p = new THREE.Mesh(new THREE.PlaneGeometry(az.w, az.h), col); p.rotation.x = -Math.PI / 2; p.position.set(ox + az.x + az.w / 2, 0.01, oy + az.y + az.h / 2); scene.add(p); }
   });
   if (showWalls) {
     const wm = new THREE.MeshStandardMaterial({ color: 0x555577, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
@@ -172,7 +175,8 @@ function analyseSightlines(built, venue, stageW, stageH, deckFt, eye) {
 
 export default function View3D({ elements, shop, venue, stageW, stageH, projectInfo, onClose }) {
   const hostRef = useRef(null), apiRef = useRef({});
-  const [deckFt, setDeckFt] = useState(0);
+  const [deckOver, setDeckOver] = useState(null);   // temporary change made in this view; the venue setting is the default
+  const deckFt = deckOver ?? stageHeightFt(venue);
   const [showBeams, setShowBeams] = useState(true), [allBeams, setAllBeams] = useState(false), [showWalls, setShowWalls] = useState(true);
   const zones = venue.audience || [];
   const [zone, setZone] = useState(0), [u, setU] = useState(0.5), [v, setV] = useState(0.5), [eyeFt, setEyeFt] = useState(3.75);
@@ -184,7 +188,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
 
   const seat = useMemo(() => {
     const az = zones[zone]; if (!az) return null;
-    return new THREE.Vector3(-(venue.stageOffX || 0) + az.x + u * az.w, eyeFt, -(venue.stageOffY || 0) + az.y + v * az.h);
+    return new THREE.Vector3(-(venue.stageOffX || 0) + az.x + u * az.w, zoneHeightFt(az) + eyeFt, -(venue.stageOffY || 0) + az.y + v * az.h);
   }, [zones, zone, u, v, eyeFt, venue.stageOffX, venue.stageOffY]);
 
   // scene + renderer lifecycle
@@ -215,7 +219,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
         const f = (W.keys.f ? 1 : 0) - (W.keys.b ? 1 : 0), r = (W.keys.r ? 1 : 0) - (W.keys.l ? 1 : 0);
         camera.position.x += (fx * f + rx * r) * sp; camera.position.z += (fz * f + rz * r) * sp;
         const out = api.outline, inStage = out && pointInPoly(camera.position.x, camera.position.z, out);
-        camera.position.y = (inStage ? api.deck || 0 : 0) + 5.5;
+        camera.position.y = floorHeightAt(api.venue || {}, camera.position.x, camera.position.z, inStage) + 5.5;
         camera.rotation.set(W.pitch, W.yaw, 0);
       } else controls.update();
       if (api.built) renderer.render(api.built.scene, camera);
@@ -236,7 +240,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
   // rebuild the scene when the plan or view options change
   const first = useRef(true);
   useEffect(() => {
-    const api = apiRef.current; api.deck = deckFt;
+    const api = apiRef.current; api.deck = deckFt; api.venue = { ...venue, stageHeightIn: deckFt * 12 };
     if (api.built) api.built.scene.traverse((o) => { o.geometry?.dispose?.(); });
     api.opts = { elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams };
     api.outline = stageOutline(venue, stageW, stageH).map(([x, y]) => [ft(x), ft(y)]);
@@ -271,7 +275,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
   // MVR: fixtures with position, aim, patch, channel and colour, plus the set and stage as glTF. No GDTF models are included, so choose the real fixture model in the receiving software.
   const exportMVR = () => {
     new GLTFExporter().parse(exportScene({ noFixtures: true }), (glb) => {
-      const zip = zipSync({ "GeneralSceneDescription.xml": strToU8(buildMVRxml(elements, { title: projectInfo?.title || "Stage Designer plot", glbName: "set.glb" })), "set.glb": new Uint8Array(glb) }, { level: 6 });
+      const zip = zipSync({ "GeneralSceneDescription.xml": strToU8(buildMVRxml(elements, { title: projectInfo?.title || "Stage Designer plot", glbName: "set.glb", floorFt: deckFt })), "set.glb": new Uint8Array(glb) }, { level: 6 });
       save(new Blob([zip], { type: "application/zip" }), `${projectInfo?.title || "stage"}.mvr`);
     }, (e) => alert("MVR export failed: " + e), { binary: true });
   };
@@ -284,7 +288,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
     const api = apiRef.current, W = walkRef.current, cam = api.camera;
     if (!W.on) {
       const az = zones[0], sx = az ? -(venue.stageOffX || 0) + az.x + az.w / 2 : stageW / 2, sz = az ? -(venue.stageOffY || 0) + az.y + 1 : stageH + 6;
-      cam.position.set(sx, 5.5, sz); cam.fov = 70; cam.updateProjectionMatrix();
+      cam.position.set(sx, (az ? zoneHeightFt(az) : 0) + 5.5, sz); cam.fov = 70; cam.updateProjectionMatrix();
       const dx = stageW / 2 - sx, dz = stageH / 2 - sz; W.yaw = Math.atan2(-dx, -dz); W.pitch = 0; W.keys = {}; W.on = true; api.controls.enabled = false; setSeatMode(false);
     } else {
       W.on = false; W.keys = {}; api.controls.enabled = true;
@@ -308,7 +312,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
         <button style={btn(showBeams)} onClick={() => setShowBeams((s) => !s)}>Beams</button>
         <button style={btn(allBeams)} title="Show a beam for every fixture, straight down if it has no aim point" onClick={() => setAllBeams((s) => !s)}>All beams</button>
         <button style={btn(showWalls)} onClick={() => setShowWalls((s) => !s)}>Walls</button>
-        <label style={{ fontSize: 11, color: COLORS.textDim, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", flex: "none" }}>Stage height (ft) <input type="number" min="0" step="0.5" value={deckFt} onChange={(e) => setDeckFt(Math.max(0, +e.target.value))} style={{ ...field, width: 52 }} /></label>
+        <label style={{ fontSize: 11, color: COLORS.textDim, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", flex: "none" }}>Stage height (in) <input type="number" min="0" step="1" value={Math.round(deckFt * 12 * 100) / 100} onChange={(e) => setDeckOver(Math.max(0, +e.target.value || 0) / 12)} style={{ ...field, width: 52 }} /></label>
         <div style={{ flex: 1 }} />
         <button style={btn(walk)} title="Walk through the set at eye height: drag to look, W A S D or the arrows to move" onClick={toggleWalk}>Walk</button>
         <button style={btn(false)} title="Lighting plot for Vision, Capture, grandMA3 and others: fixture positions, aim, patch and colour, plus the set. Choose the fixture models in the receiving software." onClick={exportMVR}>⬇ MVR</button>
@@ -326,7 +330,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
             <input type="range" min="0" max="1" step="0.02" value={u} onChange={(e) => setU(+e.target.value)} style={{ width: "100%" }} />
             <div style={lab}>Front row to back row</div>
             <input type="range" min="0" max="1" step="0.02" value={v} onChange={(e) => setV(+e.target.value)} style={{ width: "100%" }} />
-            <div style={lab}>Eye height above floor (ft)</div>
+            <div style={lab}>Seated eye height above the zone floor (ft)</div>
             <input type="number" step="0.25" min="2" value={eyeFt} onChange={(e) => setEyeFt(+e.target.value || 3.75)} style={{ ...field, width: 60 }} />
             <div style={{ marginTop: 8, fontSize: 12 }}>{sight ? <>Can see <b style={{ color: sight.pct > 85 ? "#7fd67f" : sight.pct > 60 ? "#ffcc66" : COLORS.accent }}>{sight.pct}%</b> of the stage <span style={{ color: COLORS.textDim }}>({sight.total - sight.hidden} of {sight.total} spots)</span></> : ""}</div>
             <div style={{ fontSize: 9, color: COLORS.textDim, margin: "4px 0 6px", lineHeight: 1.4 }}>Checks a 5'6" performer at each 1 ft grid point, on top of platforms. Red dots are spots this seat can't see. The blue ball is the seat.</div>

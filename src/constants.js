@@ -215,6 +215,7 @@ export const DEFAULT_VENUE = {
   // Burgdorff Center room: 36' wide x ~32' deep wall-to-wall
   roomW: 36, roomH: 32,
   stageOffX: 0, stageOffY: 0,
+  stageHeightIn: 24,   // stage deck height above the room floor, inches
   roomShape: "rect",
   roomPoints: [],
   audience: [],

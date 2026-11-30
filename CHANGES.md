@@ -3,6 +3,13 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Stage height and seating height
+- Venue editor: "Stage height above the room floor" (Burgdorff default 24") and a "Floor height" for each seating zone, both in feet and inches.
+- 3D view: the stage deck and raised seating zones use these heights. The 3D "Stage height" box is now in inches and starts from the venue value (changing it there is temporary).
+- Sightlines: the seat sits at the zone's floor height plus the seated eye height, so a raised back zone sees over the front zone.
+- Walk mode follows the floor up and down between the room, the stage and raised zones.
+- MVR export lifts fixtures by the stage height so they match the glTF. Older venues keep 24" if they are Burgdorff, otherwise start at floor level.
+
 ## Stage offset in feet and inches
 - Venue editor: "Offset from SR Wall" and "Offset from US Wall" take feet and inches (for example `2'-6.5"`), including decimal inches. Stored as feet, so existing files are unchanged.
 - Values off the 1/8" grid now show as decimal inches instead of being rounded.

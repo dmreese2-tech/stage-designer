@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Dialog, useViewport } from "./layout.jsx";
 import { COLORS, VENUE_CONFIGS } from "./constants.js";
 import { FtInInput } from "./panels.jsx";
+import { stageHeightIn } from "./heights.js";
 import { loadLibrary, saveLibrary, parseVenueFile, libraryFile, upsert } from "./venueLibrary.js";
 // VenueEditorModal.jsx — venue / room / audience / vomitory editor.
   // ── Venue Editor modal ────────────────────────────────────────────────────
@@ -111,6 +112,11 @@ export function VenueEditorModal({ venue, stageW, stageH, setStageW, setStageH, 
                         <FtInInput width="100%" value={draft[key]||0} onCommit={v=>upd(key, Math.min(100, Math.max(0, v ?? 0)))}/>
                       </div>
                     ))}
+                  </div>
+
+                  <div style={{ marginBottom:8 }}>
+                    <div style={labelStyle}>Stage height above the room floor (ft-in)</div>
+                    <FtInInput width="100%" value={stageHeightIn(draft)/12} onCommit={v=>upd("stageHeightIn", Math.max(0, Math.round((v ?? 0)*12*100)/100))}/>
                   </div>
 
                   <div style={{ marginBottom:12 }}>
@@ -268,6 +274,10 @@ export function VenueEditorModal({ venue, stageW, stageH, setStageW, setStageH, 
                                 }} style={fieldStyle}/>
                               </div>
                             ))}
+                          </div>
+                          <div style={{ marginTop:8 }}>
+                            <div style={labelStyle}>Floor height above the room floor (ft-in)</div>
+                            <FtInInput width="100%" value={(az.heightIn||0)/12} onCommit={v=>{ const a=[...draft.audience]; a[i]={...a[i],heightIn:Math.max(0, Math.round((v ?? 0)*12*100)/100)}; upd("audience",a); }}/>
                           </div>
                           <div style={{ marginTop:8 }}>
                             <div style={labelStyle}>Zone Color (leave blank for default)</div>

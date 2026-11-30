@@ -30,13 +30,13 @@ export function fixtureMatrix(origin, dir) {
 }
 export const IDENTITY = "{1,0,0}{0,1,0}{0,0,1}{0,0,0}";
 
-export function buildMVRxml(elements, { title = "Stage Designer plot", glbName = null } = {}) {
+export function buildMVRxml(elements, { title = "Stage Designer plot", glbName = null, floorFt = 0 } = {}) {
   const lights = elements.filter(isFixture).sort((a, b) => (a.channel || 1e9) - (b.channel || 1e9));
   const battens = elements.filter((e) => e.type === "batten");
   const label = (l) => (l.label && l.label !== l.type ? l.label : FIXTURE_DEFS[l.type]?.label || l.type);
   const fx = (l) => {
-    const h = mountHeightFt(l, elements), o = [(l.x / GRID) * MM, -(l.y / GRID) * MM, h * MM];
-    const tgt = l.aim ? [(l.aim.x / GRID) * MM, -(l.aim.y / GRID) * MM, Math.min(AIM_HEIGHT_FT, h) * MM] : [o[0], o[1], 0];
+    const h = mountHeightFt(l, elements), o = [(l.x / GRID) * MM, -(l.y / GRID) * MM, (h + floorFt) * MM];
+    const tgt = l.aim ? [(l.aim.x / GRID) * MM, -(l.aim.y / GRID) * MM, (Math.min(AIM_HEIGHT_FT, h) + floorFt) * MM] : [o[0], o[1], floorFt * MM];
     const dir = [tgt[0] - o[0], tgt[1] - o[1], tgt[2] - o[2]];
     const abs = l.universe && l.address ? (l.universe - 1) * 512 + l.address : null;
     const [x, y, Y] = hexToXyY(l.gelCode && l.gelCode !== "Open" ? gelHex(l.gelCode) : "#ffffff");
