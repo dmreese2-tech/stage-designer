@@ -3,6 +3,7 @@ import { Dialog, useViewport } from "./layout.jsx";
 import { COLORS, VENUE_CONFIGS } from "./constants.js";
 import { FtInInput } from "./panels.jsx";
 import { stageHeightIn } from "./heights.js";
+import { SEAT_DEFAULTS, chairLayout } from "./seatingLayout.js";
 import { loadLibrary, saveLibrary, parseVenueFile, libraryFile, upsert } from "./venueLibrary.js";
 // VenueEditorModal.jsx — venue / room / audience / vomitory editor.
   // ── Venue Editor modal ────────────────────────────────────────────────────
@@ -279,6 +280,18 @@ export function VenueEditorModal({ venue, stageW, stageH, setStageW, setStageH, 
                             <div style={labelStyle}>Floor height above the room floor (ft-in)</div>
                             <FtInInput width="100%" value={(az.heightIn||0)/12} onCommit={v=>{ const a=[...draft.audience]; a[i]={...a[i],heightIn:Math.max(0, Math.round((v ?? 0)*12*100)/100)}; upd("audience",a); }}/>
                           </div>
+                          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, marginTop:8 }}>
+                            {[["Chair width (in)","chairWIn",SEAT_DEFAULTS.chairWIn],["Row spacing (in)","rowPitchIn",SEAT_DEFAULTS.rowPitchIn],["Side aisles (in)","aisleIn",SEAT_DEFAULTS.aisleIn]].map(([lbl,key,def])=>(
+                              <div key={key}>
+                                <div style={labelStyle}>{lbl}</div>
+                                <input type="number" min={0} value={az[key]??def} onChange={e=>{ const a=[...draft.audience]; a[i]={...a[i],[key]:e.target.value===""?"":+e.target.value}; upd("audience",a); }} style={fieldStyle}/>
+                              </div>
+                            ))}
+                          </div>
+                          {(() => { const L = chairLayout(az); return (
+                            <div style={{ fontSize:10, color: L.wanted > L.capacity ? COLORS.accent : COLORS.textDim, marginTop:4 }}>
+                              {L.rows} rows × {L.perRow} chairs = room for {L.capacity}.{L.wanted > L.capacity ? ` Only ${L.capacity} of ${L.wanted} seats are drawn in 3D; enlarge the zone or reduce the spacing.` : ` ${L.total} drawn in 3D.`}
+                            </div>); })()}
                           <div style={{ marginTop:8 }}>
                             <div style={labelStyle}>Zone Color (leave blank for default)</div>
                             <div style={{ display:"flex", gap:6, alignItems:"center" }}>

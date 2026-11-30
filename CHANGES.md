@@ -3,6 +3,11 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## 3D theater chairs
+- Audience seating zones show theatre chairs in 3D: rows facing the stage, an aisle on the left and right of each zone, standing on the zone's floor height.
+- Each zone has Chair width (20"), Row spacing (36") and Side aisles (36") in the Venue editor, which also says how many chairs fit. If the zone's seat count is more than fits, the 3D view draws what fits.
+- A "Seats" button in the 3D toolbar turns the chairs off. Chairs are one merged mesh per zone, so they export in glTF and AR files and stay light on an iPad.
+
 ## Stage height and seating height
 - Venue editor: "Stage height above the room floor" (Burgdorff default 24") and a "Floor height" for each seating zone, both in feet and inches.
 - 3D view: the stage deck and raised seating zones use these heights. The 3D "Stage height" box is now in inches and starts from the venue value (changing it there is temporary).

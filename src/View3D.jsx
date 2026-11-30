@@ -12,6 +12,7 @@ import { useViewport } from "./layout.jsx";
 import { stageOutline, DEFAULT_HEIGHT_IN } from "./stage.js";
 import { isOpeningFlat, getOpening } from "./openings.js";
 import { buildFixture } from "./fixtures3d.js";
+import { buildZoneChairs } from "./seating3d.js";
 import { stageHeightFt, zoneHeightFt, floorHeightAt } from "./heights.js";
 import { hasFurniture, buildFurniture } from "./furniture3d.js";
 import { isFixture, mountHeightFt, specOf, gelHex, trimFt, AIM_HEIGHT_FT, DEFAULT_HANG_FT } from "./lighting.js";
@@ -90,7 +91,7 @@ function buildWall(el) {
 }
 
 function buildScene(opts) {
-  const { elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, noFixtures } = opts;
+  const { elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, noFixtures, showSeats } = opts;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0B0E11);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x303040, 0.9));
   const sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(20, 40, 30); scene.add(sun);
@@ -105,6 +106,7 @@ function buildScene(opts) {
     const zh = zoneHeightFt(az), col = mat(az.color || venue.audienceColor || "#1a2a1a");
     if (zh > 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(az.w, zh, az.h), col); b.position.set(ox + az.x + az.w / 2, zh / 2, oy + az.y + az.h / 2); scene.add(b); }
     else { const p = new THREE.Mesh(new THREE.PlaneGeometry(az.w, az.h), col); p.rotation.x = -Math.PI / 2; p.position.set(ox + az.x + az.w / 2, 0.01, oy + az.y + az.h / 2); scene.add(p); }
+    if (showSeats) { const ch = buildZoneChairs(az, ox + az.x, oy + az.y, zh); if (ch) scene.add(ch); }
   });
   if (showWalls) {
     const wm = new THREE.MeshStandardMaterial({ color: 0x555577, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false });
@@ -177,6 +179,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
   const hostRef = useRef(null), apiRef = useRef({});
   const [deckOver, setDeckOver] = useState(null);   // temporary change made in this view; the venue setting is the default
   const deckFt = deckOver ?? stageHeightFt(venue);
+  const [showSeats, setShowSeats] = useState(true);
   const [showBeams, setShowBeams] = useState(true), [allBeams, setAllBeams] = useState(false), [showWalls, setShowWalls] = useState(true);
   const zones = venue.audience || [];
   const [zone, setZone] = useState(0), [u, setU] = useState(0.5), [v, setV] = useState(0.5), [eyeFt, setEyeFt] = useState(3.75);
@@ -242,7 +245,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
   useEffect(() => {
     const api = apiRef.current; api.deck = deckFt; api.venue = { ...venue, stageHeightIn: deckFt * 12 };
     if (api.built) api.built.scene.traverse((o) => { o.geometry?.dispose?.(); });
-    api.opts = { elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams };
+    api.opts = { elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, showSeats };
     api.outline = stageOutline(venue, stageW, stageH).map(([x, y]) => [ft(x), ft(y)]);
     api.built = buildScene(api.opts);
     if (first.current) { first.current = false; api.look("audience"); }
@@ -256,7 +259,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
       }
       const marker = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), new THREE.MeshBasicMaterial({ color: 0x44ddff })); marker.position.copy(seat); marker.name = "seat"; api.built.scene.add(marker);
     } else setSight(null);
-  }, [elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, seat]);
+  }, [elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, showSeats, seat]);
 
   const goSeat = () => {
     const api = apiRef.current; if (!seat) return; setSeatMode(true);
@@ -312,6 +315,7 @@ export default function View3D({ elements, shop, venue, stageW, stageH, projectI
         <button style={btn(showBeams)} onClick={() => setShowBeams((s) => !s)}>Beams</button>
         <button style={btn(allBeams)} title="Show a beam for every fixture, straight down if it has no aim point" onClick={() => setAllBeams((s) => !s)}>All beams</button>
         <button style={btn(showWalls)} onClick={() => setShowWalls((s) => !s)}>Walls</button>
+        <button style={btn(showSeats)} title="Theatre chairs in the audience seating zones" onClick={() => setShowSeats((s) => !s)}>Seats</button>
         <label style={{ fontSize: 11, color: COLORS.textDim, display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", flex: "none" }}>Stage height (in) <input type="number" min="0" step="1" value={Math.round(deckFt * 12 * 100) / 100} onChange={(e) => setDeckOver(Math.max(0, +e.target.value || 0) / 12)} style={{ ...field, width: 52 }} /></label>
         <div style={{ flex: 1 }} />
         <button style={btn(walk)} title="Walk through the set at eye height: drag to look, W A S D or the arrows to move" onClick={toggleWalk}>Walk</button>

@@ -314,3 +314,28 @@ console.log("ALL PASS 4");
   assert.ok(Math.abs(mm(2) - mm(0) - 2 * 304.8) < 0.01, "MVR lifts fixtures by the stage height");
   console.log("ALL PASS heights");
 }
+
+{
+  const { chairLayout } = await import("../src/seatingLayout.js");
+  // 28 ft wide, 8 ft deep: 36" aisles each side leave 22 ft = 13 chairs of 20" per row; 36" rows give 2 rows
+  let L = chairLayout({ w: 28, h: 8 });
+  assert.equal(L.perRow, 13); assert.equal(L.rows, 2); assert.equal(L.capacity, 26); assert.equal(L.total, 26);
+  const xs = L.chairs.filter((c) => c.row === 0).map((c) => c.x);
+  assert.ok(Math.abs(xs[0] - (3 + (22 - 13 * 20 / 12) / 2 + 10 / 12)) < 1e-6, "first chair sits inside the left aisle");
+  assert.ok(Math.min(...xs) - 10 / 12 >= 3 - 1e-9 && Math.max(...xs) + 10 / 12 <= 25 + 1e-9, "chairs stay between the aisles");
+  assert.ok(L.chairs.every((c) => c.z > 0 && c.z < 8), "chairs stay inside the zone depth");
+  assert.ok(L.chairs.filter((c) => c.row === 0).every((c) => Math.abs(c.z - 1.5) < 1e-9), "front row is half a row pitch from the front edge");
+  L = chairLayout({ w: 28, h: 8, seats: 20 });
+  assert.equal(L.total, 20); assert.equal(L.chairs.filter((c) => c.row === 1).length, 7, "last row is partial and centred");
+  L = chairLayout({ w: 28, h: 8, seats: 100 }); assert.equal(L.total, 26); assert.equal(L.wanted, 100);
+  L = chairLayout({ w: 5, h: 8 }); assert.equal(L.total, 0, "zone narrower than its aisles has no chairs");
+  L = chairLayout({ w: 28, h: 8, chairWIn: 24, rowPitchIn: 48, aisleIn: 0 }); assert.equal(L.perRow, 14); assert.equal(L.rows, 2);
+  const { buildZoneChairs } = await import("../src/seating3d.js");
+  const m = buildZoneChairs({ w: 28, h: 8, seats: 10 }, 5, 7, 2);
+  assert.ok(m && m.geometry.getAttribute("position").count > 0, "merged mesh built");
+  m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox;
+  assert.ok(bb.min.y >= 2 - 1e-6 && bb.max.y < 2 + 3.5, "chairs stand on the zone floor and are about 3 ft tall");
+  assert.ok(bb.min.x >= 5 + 3 - 1e-6 && bb.max.x <= 5 + 25 + 1e-6 && bb.min.z >= 7 && bb.max.z <= 7 + 8, "chairs are inside the zone");
+  assert.equal(buildZoneChairs({ w: 4, h: 8 }, 0, 0, 0), null);
+  console.log("ALL PASS seating");
+}
