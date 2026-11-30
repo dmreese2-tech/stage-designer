@@ -3,6 +3,12 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Door and arch flat openings
+- **Door and arch flats now show their opening.** The plan draws the flat as two pieces with a real gap and jamb ticks, and the 3D view cuts the opening through the slab (a rounded head for arches). A door flat hangs a closed door leaf in the opening in 3D; sightlines see through arches.
+- **Inside opening** in Properties: width and height in inches, plus arch rise on arch flats. These are the same numbers as the Build dialog's Opening W / H, so the plan, 3D and the shop drawing agree. The opening is centred in the flat. A warning shows when less than 3.5" is left each side.
+- **Door swing:** the plan shows the door open with its arc. Flip the hinge side or the swing side per door; untick "Show door swing" for one door, or use the Swings button in the status bar to hide all arcs. With swings off, the door is drawn closed.
+- **Default door is now 32"** (was 36") in Shop Standards, so a 4' × 8' door flat leaves 8" each side. If you already saved your own Shop Standards, your saved door size is kept.
+
 ## Rotate 45° and an adjustable grid
 - **Rotate:** ⟲ / ⟳ 45° buttons in Properties, in the group panel and in the status bar, plus `Q` / `E` shortcuts. Each piece turns about its own centre. Walls, battens, text labels and pins are skipped.
 - **Place at angle:** a setting at the top of the Add to plot list; new pieces drop in already turned.

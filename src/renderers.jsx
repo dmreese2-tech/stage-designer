@@ -138,3 +138,31 @@ export function TextLabelSVG({ el, selected }) {
   );
 }
 
+
+// ── Door flat / arch flat: the flat with its opening cut out ──────────────────
+// Drawn with the long side along x, then turned to match the piece. The door leaf shows swung open with its arc
+// when showSwing is on, or closed in the opening when it is off. An arch gets a dashed line for the overhead arch.
+export function OpeningFlatSVG({ el, op, selected, showSwing }) {
+  const k = GRID / 12, L = op.len * k, T = op.thick * k, ow = op.openW * k;
+  const x0 = -L / 2 + op.offset * k, x1 = x0 + ow;
+  const stroke = selected ? COLORS.selected : "#111", sw = selected ? 2.5 : 1;
+  const hingeX = op.hinge === "left" ? x0 : x1, otherX = op.hinge === "left" ? x1 : x0, s = op.swing === "down" ? 1 : -1;
+  const sweep = (op.hinge === "left") === (s === 1) ? 1 : 0;
+  const tick = T / 2 + 2;
+  return (
+    <g transform={`translate(${el.x},${el.y}) rotate(${el.rotation || 0})${op.vertical ? " rotate(90)" : ""}`}>
+      <rect x={-L / 2} y={-Math.max(T, 10) / 2} width={L} height={Math.max(T, 10)} fill="transparent"/>
+      {x0 > -L / 2 && <rect x={-L / 2} y={-T / 2} width={x0 + L / 2} height={T} fill={el.color} stroke={stroke} strokeWidth={sw} rx={1}/>}
+      {x1 < L / 2 && <rect x={x1} y={-T / 2} width={L / 2 - x1} height={T} fill={el.color} stroke={stroke} strokeWidth={sw} rx={1}/>}
+      <line x1={x0} y1={-tick} x2={x0} y2={tick} stroke={stroke} strokeWidth={1.2}/>
+      <line x1={x1} y1={-tick} x2={x1} y2={tick} stroke={stroke} strokeWidth={1.2}/>
+      {el.type === "door_flat" && (showSwing
+        ? <g pointerEvents="none">
+            <line x1={hingeX} y1={0} x2={hingeX} y2={s * ow} stroke={stroke} strokeWidth={2} strokeLinecap="round"/>
+            <path d={`M${otherX},0 A${ow},${ow} 0 0 ${sweep} ${hingeX},${s * ow}`} fill="none" stroke={stroke} strokeWidth={1} strokeDasharray="3,2"/>
+          </g>
+        : <line x1={x0} y1={0} x2={x1} y2={0} stroke={stroke} strokeWidth={2} pointerEvents="none"/>)}
+      {el.type === "arch_flat" && <line x1={x0} y1={0} x2={x1} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="4,3" pointerEvents="none"/>}
+    </g>
+  );
+}

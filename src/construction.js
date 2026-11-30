@@ -30,7 +30,7 @@ export const DEFAULT_SHOP = {
   treadRun: 10,
   stringerLumber: "2x12",
   stairPanel: '3/4" plywood',
-  doorW: 36,                    // default rough opening for door flats
+  doorW: 32,                    // default rough opening for door flats (32" door)
   doorH: 80,
   flatMaxW: 48,                 // wall runs are split into flats no wider than this
   casterH: 4,                   // wagon caster height incl. plate (in)

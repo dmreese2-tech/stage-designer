@@ -10,6 +10,7 @@ import { USDZExporter } from "three/examples/jsm/exporters/USDZExporter.js";
 import { GRID, COLORS, FIXTURE_DEFS, FONT_UI, FONT_DISPLAY } from "./constants.js";
 import { useViewport } from "./layout.jsx";
 import { stageOutline, DEFAULT_HEIGHT_IN } from "./stage.js";
+import { isOpeningFlat, getOpening } from "./openings.js";
 import { isFixture, mountHeightFt, specOf, gelHex, trimFt, AIM_HEIGHT_FT, DEFAULT_HANG_FT } from "./lighting.js";
 
 const ft = (px) => px / GRID;
@@ -20,7 +21,7 @@ function mat(color, opts = {}) { return new THREE.MeshStandardMaterial({ color, 
 function addEdges(mesh) { mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }))); return mesh; }
 
 // Build one set piece as a Group whose origin is its plan position; rotation matches the plot.
-function buildSetPiece(el) {
+function buildSetPiece(el, shop) {
   const g = new THREE.Group(); g.userData = { elId: el.id, type: el.type };
   const color = el.color || "#8b7355";
   const W = ft(el.w || 0), D = ft(el.h || 0);
@@ -36,6 +37,23 @@ function buildSetPiece(el) {
   } else if (el.type === "stairs") {
     const rise = Math.max(elev, 0.5), n = Math.max(1, Math.ceil(rise * 12 / 7.75));
     for (let i = 0; i < n; i++) { const h = (rise * (i + 1)) / n, d = D / n, m = mk(new THREE.BoxGeometry(W, h, d), h / 2); m.position.z = D / 2 - d * (i + 0.5); m.userData.walk = true; }
+  } else if (isOpeningFlat(el)) {
+    // door / arch flat: an extruded slab with the opening cut right through it, so you can see and walk through it
+    const op = getOpening(el, shop), L = op.len / 12, T = Math.max(op.thick / 12, 0.05), H = hIn / 12, ow = op.openW / 12, oh = op.openH / 12;
+    const cx = -L / 2 + op.offset / 12 + ow / 2, sh = new THREE.Shape(), hole = new THREE.Path();
+    sh.moveTo(-L / 2, 0); sh.lineTo(L / 2, 0); sh.lineTo(L / 2, H); sh.lineTo(-L / 2, H); sh.closePath();
+    if (op.arch && op.rise > 0) {
+      const r = op.rise / 12, sp = oh - r;
+      hole.moveTo(cx - ow / 2, 0); hole.lineTo(cx - ow / 2, sp); hole.absellipse(cx, sp, ow / 2, r, Math.PI, 0, true); hole.lineTo(cx + ow / 2, 0); hole.closePath();
+    } else { hole.moveTo(cx - ow / 2, 0); hole.lineTo(cx - ow / 2, oh); hole.lineTo(cx + ow / 2, oh); hole.lineTo(cx + ow / 2, 0); hole.closePath(); }
+    sh.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: false, curveSegments: 24 }); geo.translate(0, 0, -T / 2);
+    const inner = new THREE.Group(); if (op.vertical) inner.rotation.y = -Math.PI / 2; g.add(inner);
+    const slab = addEdges(new THREE.Mesh(geo, mat(color))); slab.position.y = elev; slab.userData.blocker = true; inner.add(slab);
+    if (el.type === "door_flat") {   // closed door leaf hanging in the opening
+      const leaf = addEdges(new THREE.Mesh(new THREE.BoxGeometry(ow - 0.06, oh - 0.04, 1.75 / 12), mat("#8a7060")));
+      leaf.position.set(cx, elev + oh / 2, 0); leaf.userData.blocker = true; inner.add(leaf);
+    }
   } else if (el.type === "curved_flat") {
     const R = (W * W / 4 + D * D) / (2 * Math.max(D, 0.05)), a = Math.asin(Math.min(1, W / (2 * R))), h = hIn / 12;
     const geo = new THREE.CylinderGeometry(R, R, h, 40, 1, true, Math.PI - a, 2 * a);
@@ -63,7 +81,7 @@ function buildWall(el) {
 }
 
 function buildScene(opts) {
-  const { elements, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, noFixtures } = opts;
+  const { elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, noFixtures } = opts;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0B0E11);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x303040, 0.9));
   const sun = new THREE.DirectionalLight(0xffffff, 0.8); sun.position.set(20, 40, 30); scene.add(sun);
@@ -101,7 +119,7 @@ function buildScene(opts) {
   elements.forEach((el) => {
     if (isFixture(el) || el.type === "batten" || el.type === "textlabel") return;
     if (el.category !== "set" && el.layer !== "set" && el.layer !== "softgoods" && el.layer !== "practicals") return;
-    const obj = el.type === "wall" ? buildWall(el) : buildSetPiece(el);
+    const obj = el.type === "wall" ? buildWall(el) : buildSetPiece(el, shop);
     stage.add(obj);
     obj.traverse((o) => { if (o.userData?.blocker) { blockers.push(o); if (o.userData.walk) walkers.push(o); } });
   });
@@ -144,7 +162,7 @@ function analyseSightlines(built, venue, stageW, stageH, deckFt, eye) {
   return { visible: vis.length, hidden: hid, total: vis.length + hid.length };
 }
 
-export default function View3D({ elements, venue, stageW, stageH, projectInfo, onClose }) {
+export default function View3D({ elements, shop, venue, stageW, stageH, projectInfo, onClose }) {
   const hostRef = useRef(null), apiRef = useRef({});
   const [deckFt, setDeckFt] = useState(0);
   const [showBeams, setShowBeams] = useState(true), [allBeams, setAllBeams] = useState(false), [showWalls, setShowWalls] = useState(true);
@@ -212,7 +230,7 @@ export default function View3D({ elements, venue, stageW, stageH, projectInfo, o
   useEffect(() => {
     const api = apiRef.current; api.deck = deckFt;
     if (api.built) api.built.scene.traverse((o) => { o.geometry?.dispose?.(); });
-    api.opts = { elements, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams };
+    api.opts = { elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams };
     api.outline = stageOutline(venue, stageW, stageH).map(([x, y]) => [ft(x), ft(y)]);
     api.built = buildScene(api.opts);
     if (first.current) { first.current = false; api.look("audience"); }
@@ -226,7 +244,7 @@ export default function View3D({ elements, venue, stageW, stageH, projectInfo, o
       }
       const marker = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), new THREE.MeshBasicMaterial({ color: 0x44ddff })); marker.position.copy(seat); marker.name = "seat"; api.built.scene.add(marker);
     } else setSight(null);
-  }, [elements, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, seat]);
+  }, [elements, shop, venue, stageW, stageH, deckFt, showWalls, showBeams, allBeams, seat]);
 
   const goSeat = () => {
     const api = apiRef.current; if (!seat) return; setSeatMode(true);

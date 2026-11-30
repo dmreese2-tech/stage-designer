@@ -7,7 +7,8 @@ import logoMark from "./assets/logos/stage-designer-mark-on-dark.svg";
 import { Icon, useViewport, MenuButton, Sheet, AskText, ctl, ghost, primary } from "./layout.jsx";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, BATTEN_DEFS, SET_DEFS, TOOLS, LAYERS, VENUE_CONFIGS, DEFAULT_VENUE, FONT_UI, FONT_DISPLAY, FONT_MONO } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
-import { FixtureSVG, SetPieceSVG, BattenSVG, TextLabelSVG, PinSVG } from "./renderers.jsx";
+import { FixtureSVG, SetPieceSVG, OpeningFlatSVG, BattenSVG, TextLabelSVG, PinSVG } from "./renderers.jsx";
+import { isOpeningFlat, getOpening } from "./openings.js";
 import { generateInstrumentSchedulePDF, generateDesignPDF } from "./pdf.js";
 import { Btn } from "./ui.jsx";
 import { VenueEditorModal } from "./VenueEditorModal.jsx";
@@ -130,6 +131,8 @@ export default function StageDesigner() {
   const [venue, setVenue] = useState(_auto?.venue ?? { ...DEFAULT_VENUE });
   const [snapStep, setSnapStep] = useState(() => { const v = +localStorage.getItem("sd_snap"); return [0, -1, GRID, GRID/2, GRID/4, GRID/12].includes(v) && localStorage.getItem("sd_snap") !== null ? v : GRID; });
   const [gridMode, setGridMode] = useState(() => { try { const v = localStorage.getItem("sd_grid"); return v === null || v === "auto" ? "auto" : GRID_STEPS_IN.includes(+v) ? +v : "auto"; } catch { return "auto"; } });
+  const [showSwings, setShowSwings] = useState(() => { try { return localStorage.getItem("sd_swings") !== "0"; } catch { return true; } });   // door swing arcs on the plan
+  useEffect(() => { try { localStorage.setItem("sd_swings", showSwings ? "1" : "0"); } catch {} }, [showSwings]);
   const [placeRot, setPlaceRot] = useState(0);          // angle new pieces are placed at
   const gridIn = effGridIn(gridMode, zoom);
   SNAP = snapStep === -1 ? gridIn * GRID / 12 : snapStep;   // -1 = snap follows the grid
@@ -816,7 +819,9 @@ export default function StageDesigner() {
     const def = SET_DEFS[el.type] || SET_DEFS.flat;
     return (
       <g key={el.id} style={hoverStyle} onPointerDown={e=>onElementDown(e,el)} onPointerEnter={()=>setHoverId(el.id)} onPointerLeave={()=>setHoverId(null)}>
-        <SetPieceSVG def={{...def,w:el.w,h:el.h}} x={el.x} y={el.y} rotation={el.rotation} color={el.color} selected={isSel} label={el.label}/>
+        {isOpeningFlat(el)
+          ? <OpeningFlatSVG el={el} op={getOpening(el, shop)} selected={isSel} showSwing={showSwings && el.showSwing !== false}/>
+          : <SetPieceSVG def={{...def,w:el.w,h:el.h}} x={el.x} y={el.y} rotation={el.rotation} color={el.color} selected={isSel} label={el.label}/>}
         {isSel && <text x={el.x} y={el.y+(el.h/2)+14} fill={COLORS.selected} fontSize={9} textAnchor="middle">{el.label}</text>}
       </g>
     );
@@ -922,7 +927,7 @@ export default function StageDesigner() {
               onCopy={copySelected} onDuplicate={duplicateSelected} onClear={()=>setSelected(null)}
               onAlign={alignSel} onDistribute={distributeSel} onDelete={()=>{ setElements(prev=>prev.filter(x=>!multiSel.includes(x.id))); setSelected(null); }}/>
           )}
-          {multiSel.length <= 1 && <PropsPanel allEls={elements} selEl={selEl} updateEl={updateEl} battens={battens} setElements={setElements} setSelected={setSelected} selected={selected} copySelected={copySelected} pasteClipboard={pasteClipboard} duplicateSelected={duplicateSelected} hasClipboard={!!clipboard} moveZ={moveZ} onRotate={rotateSel}/>}
+          {multiSel.length <= 1 && <PropsPanel allEls={elements} selEl={selEl} updateEl={updateEl} battens={battens} setElements={setElements} setSelected={setSelected} selected={selected} copySelected={copySelected} pasteClipboard={pasteClipboard} duplicateSelected={duplicateSelected} hasClipboard={!!clipboard} moveZ={moveZ} onRotate={rotateSel} shop={shop}/>}
   </>);
   const channelsUI = lightingEls.length === 0 && battens.length === 0
     ? <div style={{ padding:16, fontSize:13, color:COLORS.textDim }}>No fixtures or battens yet. Add lighting from Add to plot.</div>
@@ -1048,6 +1053,7 @@ export default function StageDesigner() {
       { label:"Grid", checked:showGrid, onClick:()=>setShowGrid(g=>!g) },
       { label:"Scale", checked:showMeasure, onClick:()=>setShowMeasure(m=>!m) },
       { label:"Grid size", hint:gridLabel, onClick:cycleGrid },
+      { label:"Door swings", checked:showSwings, onClick:()=>setShowSwings(v=>!v) },
       { label:"Snap", hint:snapLabel, onClick:cycleSnap },
       { sep:true } ] : []),
     ...(vp !== "desktop" ? [ ...exportItems, { sep:true } ] : []),
@@ -1132,7 +1138,7 @@ export default function StageDesigner() {
       {showScenes && <ScenesView scenes={scenes} activeId={activeSceneId} elements={elements} setElements={setElements} stageW={stageW} stageH={stageH} grid={GRID} projectInfo={projectInfo} onStart={startScenes} onAdd={addScene} onGo={goScene} onUpdate={updateScene} onDelete={deleteScene} onMove={moveScene}/>}
       {showBuild && <ConstructionModal elements={elements} setElements={setElements} shop={shop} setShop={setShop} projectInfo={projectInfo} grid={GRID} selectedId={selected} onClose={()=>setShowBuild(false)}/>}
       {show3D && <Suspense fallback={<div style={{ position:"absolute", inset:0, background:"#0B0E11", color:COLORS.textDim, display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"monospace" }}>Loading 3D view…</div>}>
-        <View3D elements={elements} venue={venue} stageW={stageW} stageH={stageH} projectInfo={projectInfo} onClose={()=>setShow3D(false)}/>
+        <View3D elements={elements} shop={shop} venue={venue} stageW={stageW} stageH={stageH} projectInfo={projectInfo} onClose={()=>setShow3D(false)}/>
       </Suspense>}
       {showNotes && <NotesModal elements={elements} setElements={setElements} onPick={(id)=>{ setSelected(id); setSidebarTab("props"); setShowNotes(false); }} onClose={()=>setShowNotes(false)}/>}
       {showLighting && <LightingModal stageW={stageW} stageH={stageH} elements={elements} setElements={setElements} projectInfo={projectInfo} onClose={()=>setShowLighting(false)}/>}
@@ -1484,6 +1490,7 @@ export default function StageDesigner() {
             </select></label>
           <button aria-pressed={showGrid} onClick={()=>setShowGrid(g=>!g)} style={ctl(showGrid,{height:26,padding:"0 10px",fontSize:12})}>Grid</button>
           <button aria-pressed={showMeasure} onClick={()=>setShowMeasure(m=>!m)} style={ctl(showMeasure,{height:26,padding:"0 10px",fontSize:12})}>Scale</button>
+          <button aria-pressed={showSwings} title="Show door swing arcs on the plan" onClick={()=>setShowSwings(v=>!v)} style={ctl(showSwings,{height:26,padding:"0 10px",fontSize:12})}>Swings</button>
           <button aria-label="Rotate 45 degrees left" title="Rotate −45° (Q)" disabled={!selIds.length} onClick={()=>rotateSel(-45)} style={ctl(false,{height:26,padding:"0 10px",fontSize:12,opacity:selIds.length?1:0.4})}>⟲ 45°</button>
           <button aria-label="Rotate 45 degrees right" title="Rotate +45° (E)" disabled={!selIds.length} onClick={()=>rotateSel(45)} style={ctl(false,{height:26,padding:"0 10px",fontSize:12,opacity:selIds.length?1:0.4})}>⟳ 45°</button>
           <span style={{ flex:1 }}/>
