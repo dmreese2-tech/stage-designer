@@ -3,6 +3,12 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Print engine: page size, clean page breaks, same header and footer on every page
+- New **Export > Page setup...**: Letter, Legal, Tabloid, A4 or A3, landscape or portrait (default Letter landscape, remembered). The Plot PDF and Schedule PDF print on that paper.
+- Every page now has the same header (show, venue, designer, director, stage size, date, revision, paperwork name) and footer (logo, date, show | venue, Page X of Y).
+- Tables break between rows and repeat their column heads on each page; a heading is never left alone at the bottom; the plot is scaled to fit its page.
+- The logo no longer overlaps the footer text.
+
 ## Magic sheet no longer cuts off fixtures aimed past downstage
 - The sheet now grows to include the whole stage outline (curved apron and recess included) and every channel tag, so lights focused onto the apron or into the house are no longer clipped.
 - It draws the real stage shape instead of a plain rectangle, and the "Downstage / audience" label sits below the lowest tag.

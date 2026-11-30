@@ -3,6 +3,8 @@ import { fmtTrim } from "./units.js";
 import { Btn } from "./ui.jsx";
 import { generateInstrumentSchedulePDF } from "./pdf.js";
 import { Dialog } from "./layout.jsx";
+import { useState } from "react";
+import { PAPERS, getPrintSettings, setPrintSettings } from "./printDoc.js";
 // modals.jsx — project info and channel/batten schedule dialogs.
   // ── Project info modal ────────────────────────────────────────────────────
 export function ProjectInfoModal({ projectInfo, setProjectInfo, onClose }) {
@@ -101,3 +103,26 @@ export function ScheduleModal({ projectInfo, elements, stageW, stageH, lightingE
   );
 }
 
+
+// ── Page setup: paper size and orientation used by every printed export ────
+export function PageSetupModal({ onClose }) {
+  const [st, setSt] = useState(getPrintSettings);
+  const change = (patch) => setSt(setPrintSettings({ ...st, ...patch }));
+  const sel = { width:"100%", background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"6px 8px", fontSize:12, fontFamily:"inherit", boxSizing:"border-box" };
+  return (
+    <Dialog title="Page setup" width={400} onClose={onClose} footer={<Btn active onClick={onClose}>Done</Btn>}>
+      <label style={{ display:"block", marginBottom:12 }}>
+        <div style={{ fontSize:11, color:COLORS.textDim, marginBottom:4 }}>Paper size</div>
+        <select aria-label="Paper size" value={st.paper} onChange={e=>change({ paper:e.target.value })} style={sel}>
+          {Object.entries(PAPERS).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}
+        </select>
+      </label>
+      <div style={{ fontSize:11, color:COLORS.textDim, marginBottom:4 }}>Orientation</div>
+      <div style={{ display:"flex", gap:8, marginBottom:12 }}>
+        <Btn active={st.orient==="landscape"} onClick={()=>change({ orient:"landscape" })}>Landscape</Btn>
+        <Btn active={st.orient==="portrait"} onClick={()=>change({ orient:"portrait" })}>Portrait</Btn>
+      </div>
+      <div style={{ fontSize:10, color:COLORS.textDim, lineHeight:1.5 }}>Applies to the plot and schedule exports. Every page gets the same header and footer with page numbers, and tables break between rows. Choose the same paper in the browser's print dialog if it asks (margins: none).</div>
+    </Dialog>
+  );
+}
