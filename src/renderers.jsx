@@ -166,3 +166,23 @@ export function OpeningFlatSVG({ el, op, selected, showSwing }) {
     </g>
   );
 }
+
+// Entrances cut through room walls and stage edges: the gap in the wall line plus a tick at each end of the opening.
+export function AccessMarksSVG({ items, px, showLabels }) {
+  return (
+    <g pointerEvents="none">
+      {items.map((r) => {
+        const d = r.pts.map(([x, y]) => `${x * px},${y * px}`).join(" "), a = r.pts[0], b = r.pts[r.pts.length - 1];
+        const nx = -r.ctr.ty, ny = r.ctr.tx, tick = 6, col = "#5fbf86";
+        return (
+          <g key={r.index}>
+            <polyline points={d} fill="none" stroke={COLORS.bg} strokeWidth={7} strokeLinecap="butt" strokeLinejoin="round"/>
+            <polyline points={d} fill="none" stroke={col} strokeWidth={1.5} strokeDasharray="5,4" strokeLinecap="butt"/>
+            {[a, b].map((p, k) => <line key={k} x1={p[0] * px - nx * tick} y1={p[1] * px - ny * tick} x2={p[0] * px + nx * tick} y2={p[1] * px + ny * tick} stroke={col} strokeWidth={2}/>)}
+            {showLabels && r.label && <text x={r.ctr.x * px + nx * 14} y={r.ctr.y * px + ny * 14 + 3} fill={col} fontSize={9} textAnchor="middle" fontFamily="sans-serif">{r.label}</text>}
+          </g>
+        );
+      })}
+    </g>
+  );
+}

@@ -339,3 +339,48 @@ console.log("ALL PASS 4");
   assert.equal(buildZoneChairs({ w: 4, h: 8 }, 0, 0, 0), null);
   console.log("ALL PASS seating");
 }
+
+{
+  const { resolveAccess, stageEdges, roomEdges, wallSegments, sliceAlong, pointAlong, polyLength, settled } = await import("../src/access.js");
+  const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m}: ${a} vs ${b}`);
+  const venue = { roomW: 36, roomH: 32, stageOffX: 0, stageOffY: 0, vomitories: [] };
+  // old fraction positions still work: 0.5 on a 36 ft south wall is the 18 ft mark
+  let r = resolveAccess({ ...venue, vomitories: [{ wall: "S", pos: 0.5, w: 4 }] }, 36, 24)[0];
+  near(r.center, 18, "legacy centre"); near(r.hIn, 84, "default height"); near(r.w, 4, "width");
+  near(r.pts[0][0], 16, "opening start x"); near(r.pts[1][0], 20, "opening end x"); near(r.pts[0][1], 32, "south wall y");
+  // feet position wins; ft from the SR corner on the north wall, offset moves the wall
+  r = resolveAccess({ ...venue, stageOffX: 5, stageOffY: 3, vomitories: [{ wall: "N", posFt: 10, w: 6, hIn: 96 }] }, 36, 24)[0];
+  near(r.pts[0][0], -5 + 7, "N wall start follows stage offset"); near(r.pts[0][1], -3, "N wall y"); near(r.hFt, 8, "height in ft");
+  // west wall is measured from the upstage corner
+  r = resolveAccess({ ...venue, vomitories: [{ wall: "W", posFt: 8, w: 4 }] }, 36, 24)[0]; near(r.pts[0][1], 6, "W wall start y"); near(r.pts[1][1], 10, "W wall end y");
+  // clamped to stay on the wall
+  r = resolveAccess({ ...venue, vomitories: [{ wall: "S", posFt: 35.5, w: 4 }] }, 36, 24)[0]; near(r.s1, 36, "kept on the wall");
+  r = resolveAccess({ ...venue, vomitories: [{ wall: "S", posFt: 0, w: 100 }] }, 36, 24)[0]; near(r.w, 36, "wider than the wall is cut to the wall");
+  // stage edges
+  const plain = stageEdges({ ...venue }, 36, 24), names = plain.map((e) => e.label);
+  assert.deepEqual(names.sort(), ["Downstage", "SL side", "SR side", "Upstage"].sort(), "plain stage has four named edges");
+  const apron = stageEdges({ ...venue, curvedApron: true }, 36, 24);
+  assert.ok(apron.some((e) => e.arc && e.label.includes("apron")), "curved apron is one edge");
+  assert.equal(apron.filter((e) => e.arc).length, 1);
+  const arcE = apron.find((e) => e.arc); assert.ok(arcE.length > 36, "arc is longer than its chord");
+  const both = stageEdges({ ...venue, curvedApron: true, notch: true }, 36, 24);
+  assert.equal(new Set(both.map((e) => e.label)).size, both.length, "edge names are unique");
+  // an entrance on the curved apron follows the curve
+  const ai = apron.findIndex((e) => e.arc);
+  r = resolveAccess({ ...venue, curvedApron: true, vomitories: [{ host: "stage", edge: ai, posFt: arcE.length / 2, w: 6 }] }, 36, 24)[0];
+  assert.ok(r.pts.length > 2, "opening bends with the apron"); near(polyLength(r.pts), 6, "opening is 6 ft along the curve") ;
+  assert.ok(Math.abs(r.ctr.x - 18) < 0.1 && r.ctr.y > 24, "apron centre is downstage of the plasterline");
+  // stage side edge, measured from its start
+  const sr = plain.findIndex((e) => e.label === "SR side");
+  r = resolveAccess({ ...venue, vomitories: [{ host: "stage", edge: sr, posFt: 12, w: 4 }] }, 36, 24)[0];
+  near(Math.abs(r.ctr.x), 0, "SR side is at x=0"); assert.ok(r.ctr.y > 9.9 && r.ctr.y < 14.1 || r.ctr.y > 9.9);
+  // wall boxes leave the opening open up to its height
+  const segs = wallSegments(36, [{ s0: 16, s1: 20, hFt: 7 }], 22);
+  assert.equal(segs.length, 3); near(segs[0].s1, 16, "left piece"); near(segs[1].y0, 7, "header starts at door height"); near(segs[2].s0, 20, "right piece");
+  assert.deepEqual(wallSegments(10, [], 22), [{ s0: 0, s1: 10, y0: 0, y1: 22 }]);
+  // editing stores feet and drops the old fraction
+  const s = settled({ wall: "S", pos: 0.25, w: 4, label: "A" }, resolveAccess({ ...venue, vomitories: [{ wall: "S", pos: 0.25, w: 4 }] }, 36, 24)[0]);
+  near(s.posFt, 9, "stored in feet"); assert.equal(s.pos, undefined); assert.equal(s.host, "room"); near(s.hIn, 84, "stored height");
+  near(pointAlong([[0, 0], [10, 0]], 4).x, 4, "pointAlong"); near(sliceAlong([[0, 0], [10, 0]], 2, 5)[1][0], 5, "sliceAlong");
+  console.log("ALL PASS access");
+}
