@@ -75,7 +75,7 @@ export const SET_DEFS = {
   sofa:      { label:"Sofa",          color:"#5a4a4a", w:80,  h:32  },
   bed:       { label:"Bed",           color:"#4a4a5a", w:60,  h:80  },
   door:      { label:"Door (swing)",  color:"#8a7060", w:36,  h:4   },
-  window:    { label:"Window",        color:"#6080a0", w:48,  h:4   },
+  window:    { label:"Window",        color:"#6080a0", w:48,  h:4,  elevation:36 },   // new windows start with a 3 ft sill
   backdrop:  { label:"Backdrop",      color:"#2a3a4a", w:200, h:4   },
   leg_drape: { label:"Leg Curtain",   color:"#1a1a2a", w:8,   h:120, layer:"softgoods" },
   traveler:  { label:"Traveler Curtain", color:"#5a1f2a", w:240, h:8, shape:"traveler", layer:"softgoods" },

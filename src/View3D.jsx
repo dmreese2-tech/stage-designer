@@ -60,8 +60,9 @@ function buildSetPiece(el, shop) {
       leaf.position.set(cx, elev + oh / 2, 0); leaf.userData.blocker = true; inner.add(leaf);
     }
   } else if (hasFurniture(el.type)) {
-    // furniture, columns, windows and swing doors; a window's sill keeps the 3 ft it always had on top of any elevation
-    const base = elev + (el.type === "window" ? 3 : 0);
+    // furniture, columns, windows and swing doors. Every piece starts at its Raised off floor value, windows included,
+    // so a piece's bottom is its elevation and its top is elevation + height, the same as the side section.
+    const base = elev;
     buildFurniture(el.type, { W: Math.max(W, 0.05), D: Math.max(D, 0.05), hIn, color }).forEach((m) => {
       m.position.y += base; if (!m.userData.noEdges) addEdges(m); m.userData.blocker = !m.userData.glass; g.add(m);
     });
@@ -74,7 +75,7 @@ function buildSetPiece(el, shop) {
   } else if (el.category === "softgoods" || el.layer === "softgoods" || ["traveler", "leg_drape", "scrim"].includes(el.type)) {
     mk(new THREE.BoxGeometry(W, hIn / 12, Math.max(D, 0.15)), elev + hIn / 24, mat(color, { transparent: true, opacity: el.type === "scrim" ? 0.35 : 0.9 }));
   } else if (el.type === "window") {
-    mk(new THREE.BoxGeometry(W, hIn / 12, Math.max(D, 0.15)), elev + 3 + hIn / 24);
+    mk(new THREE.BoxGeometry(W, hIn / 12, Math.max(D, 0.15)), elev + hIn / 24);
   } else {
     mk(new THREE.BoxGeometry(Math.max(W, 0.05), hIn / 12, Math.max(D, 0.05)), elev + hIn / 24);
   }

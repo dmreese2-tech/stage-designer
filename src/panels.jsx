@@ -3,7 +3,10 @@ import { useState, useRef } from "react";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, SET_DEFS, LAYERS, MOUNTS } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
 import { isOpeningFlat, getOpening } from "./openings.js";
+import { DEFAULT_HEIGHT_IN } from "./stage.js";
 import { sharedFields, fieldValue, applyBulk, lockedCount } from "./bulkProps.js";
+import { templateOptions } from "./construction.js";
+import { NEO_MULTI_TYPES } from "./neo.js";
 // panels.jsx — properties, group-selection and underlay panels, plus the feet-inches input.
 // Controlled text field that accepts feet-and-inches. value is in feet; onCommit gets feet.
 export function FtInInput({ value, onCommit, width = 70, placeholder }) {
@@ -269,6 +272,9 @@ export function PropsPanel({ shop, onRotate, allEls, selEl, updateEl, battens, s
         {selEl.category !== "lighting" && !isText && (
           <label title="Moving pieces can sit somewhere different in each scene. Stationary pieces stay put in every scene." style={{ display:"flex", gap:8, alignItems:"center", fontSize:12, margin:"0 0 10px", padding:"6px 8px", border:`1px solid ${selEl.motion==="moving"?COLORS.accent:COLORS.border}`, borderRadius:4, cursor:"pointer" }}>
             <input type="checkbox" checked={selEl.motion==="moving"} onChange={e=>updateEl("motion", e.target.checked ? "moving" : undefined)}/> Moves between scenes</label>)}
+        {templateOptions(selEl).length > 0 && (
+          <label title="Unticked pieces are left out of the Build screen: no drawings, cut list, buy list or build status. Use it for stock or rented pieces you already have." style={{ display:"flex", gap:8, alignItems:"center", fontSize:12, margin:"0 0 10px", padding:"6px 8px", border:`1px solid ${selEl.construction?.skip ? COLORS.border : COLORS.accent}`, borderRadius:4, cursor:"pointer" }}>
+            <input type="checkbox" checked={!selEl.construction?.skip} onChange={e=>updateEl("construction", { ...(selEl.construction || {}), skip: e.target.checked ? undefined : true })}/> Needs to be built</label>)}
 
         {/* Label / name */}
         {[
@@ -356,16 +362,19 @@ export function PropsPanel({ shop, onRotate, allEls, selEl, updateEl, battens, s
           </div>
         )}
 
-        {/* Elevation — height of the top surface above the stage floor, in inches */}
-        {!isBatten && !isText && !isLight && (
+        {/* Elevation — stored in inches. Platforms: top of deck. Everything else: the bottom of the piece, so the piece
+            runs from elevation to elevation + height (to stack one piece on another, set its Raised off floor to the
+            lower piece's Top). */}
+        {!isBatten && !isText && !isLight && (()=>{
+          const deck = ["platform","tri_platform","stairs"].includes(selEl.type);
+          const hIn = selEl.height > 0 ? selEl.height : DEFAULT_HEIGHT_IN[selEl.type] ?? 30, elevIn = selEl.elevation || 0;
+          return (
           <div style={{ marginBottom:8 }}>
-            <div style={{ fontSize:9, color:COLORS.textDim }}>{["platform","tri_platform","stairs"].includes(selEl.type) ? "HEIGHT (in, top of deck)" : "RAISED OFF FLOOR (in)"}</div>
-            <input type="number" min="0" step="1" value={selEl.elevation ?? 0}
-              onChange={e=>updateEl("elevation", Math.max(0, +e.target.value))}
-              style={{ width:58, background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"3px 5px", fontSize:11, fontFamily:"inherit" }}/>
-            <span style={{ fontSize:9, color:COLORS.textDim, marginLeft:6 }}>0 = on stage floor</span>
-          </div>
-        )}
+            <div style={{ fontSize:9, color:COLORS.textDim }}>{deck ? "HEIGHT (ft-in, top of deck)" : "RAISED OFF FLOOR (ft-in, to bottom of piece)"}</div>
+            <FtInInput width={74} value={elevIn/12} placeholder={"0'"} onCommit={v=>updateEl("elevation", Math.max(0, Math.round((v ?? 0)*12*8)/8))}/>
+            <span style={{ fontSize:9, color:COLORS.textDim, marginLeft:6 }}>{deck ? "0 = on stage floor" : `0 = on floor · top at ${fmtFtIn((elevIn + hIn)/12)}`}</span>
+          </div>);
+        })()}
 
         {/* Color */}
         {!isLight && (
@@ -427,6 +436,22 @@ export function PropsPanel({ shop, onRotate, allEls, selEl, updateEl, battens, s
             {LAYERS.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
         </div>
+
+        {/* Neo console fixture: brand and fixture name exactly as Neo's fixture library spells them (Export > Neo patch) */}
+        {isLight && (
+          <div style={{ marginBottom:8 }}>
+            <div style={{ fontSize:9, color:COLORS.textDim }}>NEO FIXTURE (brand / fixture name in Neo's library)</div>
+            <div style={{ display:"flex", gap:6 }}>
+              {[["neoBrand","Brand"],["neoFixture","Fixture name"]].map(([key,ph])=>(
+                <input key={key} value={selEl[key]??""} placeholder={ph} onChange={e=>updateEl(key, e.target.value || undefined)}
+                  style={{ flex:1, minWidth:0, background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"4px 6px", fontSize:11, fontFamily:"inherit", boxSizing:"border-box" }}/>
+              ))}
+            </div>
+            <div style={{ fontSize:9, color: NEO_MULTI_TYPES.includes(selEl.type) && !selEl.neoFixture ? COLORS.accent : COLORS.textDim, marginTop:2, lineHeight:1.4 }}>
+              {NEO_MULTI_TYPES.includes(selEl.type) ? "Needed for this fixture type, or Neo patches it as a plain dimmer. Copy the names from Neo's patch fixture list." : "Leave blank for a conventional on a dimmer."}
+            </div>
+          </div>
+        )}
 
         {/* Lighting mount, mount height and aim point (data for the 3D view and focus charts) */}
         {isLight && (

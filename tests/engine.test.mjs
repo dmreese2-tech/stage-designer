@@ -456,7 +456,7 @@ console.log("ALL PASS 4");
   v = fieldValue(sharedFields(P("f1", "f2")).find((f) => f.key === "w"), P("f1", "f2"), {}); assert.equal(v.mixed, false); assert.ok(Math.abs(v.value - 80 / GRID) < 1e-9);
   v = fieldValue(sharedFields(P("f1", "f2")).find((f) => f.key === "elevation"), P("f1", "f2"), {}); assert.equal(v.mixed, true, "different elevations are mixed");
   // apply: every selected element changes, others do not
-  let out = applyBulk(els, ["f1", "f2"], "elevation", 24); assert.equal(out.find((e) => e.id === "f1").elevation, 24); assert.equal(out.find((e) => e.id === "f2").elevation, 24);
+  let out = applyBulk(els, ["f1", "f2"], "elevation", 2); assert.equal(out.find((e) => e.id === "f1").elevation, 24); assert.equal(out.find((e) => e.id === "f2").elevation, 24);
   assert.equal(out.find((e) => e.id === "l1").elevation, undefined, "unselected elements are untouched"); assert.equal(els.find((e) => e.id === "f2").elevation, 12, "input is not mutated");
   out = applyBulk(els, ["f1", "f2"], "w", 6); assert.equal(out.find((e) => e.id === "f1").w, 6 * GRID);
   out = applyBulk(els, ["f1", "f2"], "motion", true); assert.equal(out[0].motion, "moving"); out = applyBulk(out, ["f1"], "motion", false); assert.equal(out[0].motion, undefined);
@@ -574,4 +574,30 @@ console.log("ALL PASS 4");
   assert.equal(fitBox(null), null); assert.equal(unionBounds([null]), null);
   const wall = pieceBounds({ type: "wall", x1: 0, y1: 0, x2: 200, y2: 0 }); assert.ok(wall.x1 >= 200 && wall.x0 <= 0);
   console.log("ALL PASS plot zoom");
+}
+
+// ── Needs-to-be-built toggle, raised-off-floor bulk edit, Neo patch export ──
+{
+  const { neoPatch, neoPatchCSV, neoOutput } = await import("../src/neo.js");
+  const { applyBulk, fieldByKey } = await import("../src/bulkProps.js");
+  // unticked pieces are not generated; missing field means build it
+  let rb = buildAll([S("a", "flat", 0.2, 4), S("b", "flat", 0.2, 4, { construction: { skip: true } })], shop, G);
+  assert.equal(rb.pieces.length, 1); assert.equal(rb.others[0].el.id, "b");
+  // bulk "Needs to be built" writes construction.skip and keeps the rest of construction
+  let els = applyBulk([S("a", "flat", 0.2, 4, { construction: { template: "hollywood_flat" } })], ["a"], "build", false);
+  assert.deepEqual(els[0].construction, { template: "hollywood_flat", skip: true });
+  els = applyBulk(els, ["a"], "build", true); assert.equal(els[0].construction.skip, undefined);
+  // raised off floor takes feet (ft-in field) and stores inches
+  assert.equal(fieldByKey("elevation").kind, "ftin");
+  els = applyBulk([S("w", "window", 4, 0.2, { elevation: 0 })], ["w"], "elevation", 7.5); assert.equal(els[0].elevation, 90);
+  // Neo: absolute outputs, dimmer lists per channel, library fixtures quoted
+  const L = (id, ch, u, a, extra = {}) => ({ id, type: "ellipsoidal", category: "lighting", channel: ch, universe: u, address: a, ...extra });
+  assert.equal(neoOutput({ universe: 2, address: 10 }), 522);
+  const { rows, problems } = neoPatch([L("1", 1, 1, 1), L("2", 1, 1, 2), L("3", 2, 1, 1), L("4", 5, 2, 10, { type: "moving_head", neoBrand: "Vari-Lite", neoFixture: "VL2600 Spot" }), L("5", 6, 1, 100, { type: "led_wash" }), L("6", undefined, 1, 300)]);
+  assert.deepEqual(rows.map((r) => r.channel), [1, 2, 5, 6]);
+  assert.deepEqual(rows[0].dimmers, [1, 2]);
+  const csv = neoPatchCSV(rows).split("\r\n");
+  assert.equal(csv[0], '1,"1,2","",""'); assert.equal(csv[2], '5,522,"Vari-Lite","VL2600 Spot"');
+  assert.ok(problems.some((p) => /no channel/.test(p)) && problems.some((p) => /Channel 6/.test(p)) && problems.some((p) => /DMX 1 is on channel 1 and channel 2/.test(p)));
+  console.log("needs-build, elevation and neo ok");
 }

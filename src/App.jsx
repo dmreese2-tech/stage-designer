@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect, lazy, Suspense } from "react";
+import { downloadNeoPatch } from "./neo.js";
 import { VenuePicker } from "./VenuePicker.jsx";
 import ConstructionModal from "./ConstructionModal.jsx";
 import { loadShop, mergeShop } from "./construction.js";
@@ -1039,6 +1040,7 @@ export default function StageDesigner() {
   const exportItems = [
     { label:"Plot PDF", onClick:()=>generateDesignPDF(svgRef.current,elements,stageW,stageH,venue,projectInfo,{numberPieces}) },
     { label:"Schedule PDF", onClick:()=>generateInstrumentSchedulePDF(elements,stageW,stageH,projectInfo) },
+    { label:"Neo patch (CSV)", onClick:()=>downloadNeoPatch(elements, projectInfo?.title) },
     { label:"Page setup…", onClick:()=>setShowPageSetup(true) },
     { label:"SVG image", onClick:exportSVG },
     { label:"JSON file", onClick:exportJSON },
