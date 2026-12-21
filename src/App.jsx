@@ -21,8 +21,10 @@ import NotesModal from "./NotesModal.jsx";
 import CompareModal from "./CompareModal.jsx";
 import LightingModal from "./LightingModal.jsx";
 import ScenesView from "./ScenesView.jsx";
+import GroundPlanModal from "./GroundPlanModal.jsx";
 import { syncScene, applyScene, newSceneId, nextSceneLabel, sceneTitle, capturePose, isMoving } from "./scenes.js";
 import { zlibSync, unzlibSync, strToU8, strFromU8 } from "fflate";
+import { blankProjectInfo, normalizeProjectInfo } from "./roles.js";
 const View3D = lazy(() => import("./View3D.jsx"));   // three.js loads only when the 3D view is opened
 
 // ── Stage Designer — main app. Supporting pieces live in the sibling modules imported above. ──
@@ -129,9 +131,10 @@ export default function StageDesigner() {
   const [numberPieces, setNumberPieces] = useState(true);
   const [showProjectInfo, setShowProjectInfo] = useState(false);
   const [showPageSetup, setShowPageSetup] = useState(false);
+  const [showGroundPlan, setShowGroundPlan] = useState(false);
   const [showVenueEditor, setShowVenueEditor] = useState(false);
   const [showVenuePicker, setShowVenuePicker] = useState(!_auto);   // a brand-new plan asks which venue it is for
-  const [projectInfo, setProjectInfo] = useState(_auto?.projectInfo ?? { title:"", venue:"Apron with Upstage Cove", designer:"", director:"", revision:"1" });
+  const [projectInfo, setProjectInfo] = useState(() => _auto?.projectInfo ? normalizeProjectInfo(_auto.projectInfo) : blankProjectInfo());
   const [venue, setVenue] = useState(_auto?.venue ?? { ...DEFAULT_VENUE });
   const [snapStep, setSnapStep] = useState(() => { const v = +localStorage.getItem("sd_snap"); return [0, -1, GRID, GRID/2, GRID/4, GRID/12].includes(v) && localStorage.getItem("sd_snap") !== null ? v : GRID; });
   const [gridMode, setGridMode] = useState(() => { try { const v = localStorage.getItem("sd_grid"); return v === null || v === "auto" ? "auto" : GRID_STEPS_IN.includes(+v) ? +v : "auto"; } catch { return "auto"; } });
@@ -193,7 +196,7 @@ export default function StageDesigner() {
   const newProject = () => {
     if (!window.confirm("Start a new project? The current plan will be cleared. Export JSON first if you want to keep it.")) return;
     loadElements([]); setSelected(null); setUnderlay(null); setLayerLocked({}); setScenes([]); setActiveSceneId(null);
-    setProjectInfo({ title:"", venue:"Apron with Upstage Cove", designer:"", director:"", revision:"1" });
+    setProjectInfo(blankProjectInfo());
     try { localStorage.removeItem(AUTOSAVE_KEY); } catch {}
     setShowVenuePicker(true);
   };
@@ -294,7 +297,7 @@ export default function StageDesigner() {
       const px = snap(pt.x), py = snap(pt.y);
       setAsk({ title:"Comment", value:"", onOk:(text)=>{
         if (!text) return;
-        const el = { id: uid(), type:"pin", category:"notes", layer:"notes", x: px, y: py, label: text, author: projectInfo.designer || "", created: Date.now(), resolved: false,
+        const el = { id: uid(), type:"pin", category:"notes", layer:"notes", x: px, y: py, label: text, author: projectInfo.lightingDesigner || projectInfo.setDesigner || "", created: Date.now(), resolved: false,
           n: Math.max(0, ...elementsRef.current.filter(e=>e.type==="pin").map(e=>e.n||0)) + 1 };
         setElements(prev => [...prev, el]);
         setSelected(el.id); setSidebarTab("props"); setTool("select");
@@ -688,7 +691,7 @@ export default function StageDesigner() {
         setUnderlay(data.underlay || null);
         if (data.stageW) setStageW(data.stageW);
         if (data.stageH) setStageH(data.stageH);
-        if (data.projectInfo) setProjectInfo(data.projectInfo);
+        if (data.projectInfo) setProjectInfo(normalizeProjectInfo(data.projectInfo));
         if (data.venue) setVenue(data.venue);
       } catch { alert("Invalid JSON file"); }
     };
@@ -1040,6 +1043,7 @@ export default function StageDesigner() {
   const exportItems = [
     { label:"Plot PDF", onClick:()=>generateDesignPDF(svgRef.current,elements,stageW,stageH,venue,projectInfo,{numberPieces}) },
     { label:"Schedule PDF", onClick:()=>generateInstrumentSchedulePDF(elements,stageW,stageH,projectInfo) },
+    { label:"Ground plan (PNG / SVG)…", onClick:()=>setShowGroundPlan(true) },
     { label:"Neo patch (CSV)", onClick:()=>downloadNeoPatch(elements, projectInfo?.title) },
     { label:"Page setup…", onClick:()=>setShowPageSetup(true) },
     { label:"SVG image", onClick:exportSVG },
@@ -1092,6 +1096,7 @@ export default function StageDesigner() {
     <div className="sd-root" style={{ display:"flex", flexDirection:"column", background:COLORS.bg, color:COLORS.text, fontFamily:FONT_UI, overflow:"hidden" }}>
 
       {showPageSetup && <PageSetupModal onClose={()=>setShowPageSetup(false)}/>}
+      {showGroundPlan && <GroundPlanModal elements={elements} venue={venue} stageW={stageW} stageH={stageH} projectInfo={projectInfo} setProjectInfo={setProjectInfo} sceneName={activeScene?.name || ""} onClose={()=>setShowGroundPlan(false)}/>}
       {showProjectInfo && <ProjectInfoModal projectInfo={projectInfo} setProjectInfo={setProjectInfo} onClose={()=>setShowProjectInfo(false)}/>}
       {showCompare && <CompareModal elements={elements} onClose={()=>setShowCompare(false)}/>}
       {showSchedule && <ScheduleModal projectInfo={projectInfo} elements={elements} stageW={stageW} stageH={stageH} lightingEls={lightingEls} battens={battens} setSelected={setSelected} setSidebarTab={setSidebarTab} onClose={()=>setShowSchedule(false)}/>}

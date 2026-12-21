@@ -99,7 +99,7 @@ export function generateInstrumentSchedulePDF(elements, stageW, stageH, projectI
   </table>` : ""}`;
 
   const html = buildPrintDoc({
-    title: "Instrument Schedule", projectInfo, stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(), now,
+    title: "Instrument Schedule", projectInfo, roles: "lighting", stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(), now,
     sections: [{ doc: "INSTRUMENT SCHEDULE", sub: "Lighting", html: scheduleHtml }],
   });
   openPrintDoc(html);
@@ -297,5 +297,5 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
     <tbody>${gr.pieces.map(pieceRow).join("")}</tbody>
   </table>` }));
 
-  openPrintDoc(buildPrintDoc({ title: "Design Plot", sections, projectInfo, stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(), now }));
+  openPrintDoc(buildPrintDoc({ title: "Design Plot", sections, projectInfo, roles: "design", stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(), now }));
 }

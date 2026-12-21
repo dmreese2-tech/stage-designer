@@ -60,7 +60,7 @@ export default function ScenesView({ scenes, activeId, elements, setElements, st
     const html = shifts.map((sh) => `<h2>${esc(sceneTitle(sh.from))} &rarr; ${esc(sceneTitle(sh.to))}${sh.to.cue ? " &middot; Cue " + esc(sh.to.cue) : ""}</h2>` +
       (sh.to.crew ? `<p style="margin-bottom:4px"><b>Crew:</b> ${esc(sh.to.crew)}</p>` : "") + (sh.to.notes ? `<p style="margin-bottom:4px">${esc(sh.to.notes)}</p>` : "") +
       (sh.rows.length ? `<table><thead><tr><th>Item</th><th>Action</th><th>From</th><th>To</th></tr></thead><tbody>${sh.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.action}</td><td>${esc(r.from)}</td><td>${esc(r.to)}</td></tr>`).join("")}</tbody></table>` : "<p><i>No moving pieces change.</i></p>")).join("");
-    openPrintDoc(buildPrintDoc({ title: "Shift list", sections: [{ doc: "SHIFT LIST", sub: "Scene changes", html: html || "<p><i>No shifts yet.</i></p>" }], projectInfo, stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings() }));
+    openPrintDoc(buildPrintDoc({ title: "Shift list", sections: [{ doc: "SHIFT LIST", sub: "Scene changes", html: html || "<p><i>No shifts yet.</i></p>" }], projectInfo, roles: "shifts", stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings() }));
   };
   const acts = [];
   scenes.forEach((s, i) => { let g = acts.find((a) => a.act === s.act); if (!g) { g = { act: s.act, items: [] }; acts.push(g); } g.items.push({ s, i }); });

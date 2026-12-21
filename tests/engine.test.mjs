@@ -601,3 +601,41 @@ console.log("ALL PASS 4");
   assert.ok(problems.some((p) => /no channel/.test(p)) && problems.some((p) => /Channel 6/.test(p)) && problems.some((p) => /DMX 1 is on channel 1 and channel 2/.test(p)));
   console.log("needs-build, elevation and neo ok");
 }
+
+// ── production roles and the ground plan export ──
+{
+  const { normalizeProjectInfo, rolesFor, ROLES } = await import("../src/roles.js");
+  const { buildPrintDoc } = await import("../src/printDoc.js");
+  const { buildGroundPlanSVG, buildKey } = await import("../src/groundPlan.js");
+  assert.deepEqual(ROLES.map((r) => r.label), ["Technical Director", "Set Designer", "Lighting Designer", "Director", "Producer"]);
+  // an older file's single "designer" (shown as Lighting Designer) moves across; nothing else is lost
+  const old = normalizeProjectInfo({ title: "T", designer: "Pat", director: "Sam", revision: "4" });
+  assert.equal(old.lightingDesigner, "Pat"); assert.equal(old.director, "Sam"); assert.equal(old.revision, "4");
+  assert.ok(!("designer" in old)); assert.equal(old.technicalDirector, ""); assert.equal(old.producer, "");
+  assert.equal(normalizeProjectInfo({ designer: "Old", lightingDesigner: "New" }).lightingDesigner, "New");
+  // each kind of paperwork prints its own roles in the title block
+  assert.deepEqual(rolesFor("construction", old).map((r) => r.label), ["Technical Director", "Set Designer", "Producer"]);
+  const hdr = buildPrintDoc({ title: "Construction", roles: "construction", sections: [], projectInfo: { technicalDirector: "Lee" }, settings: {} });
+  assert.ok(hdr.includes(">Technical Director<") && hdr.includes(">Lee<") && !hdr.includes(">Lighting Designer<"));
+  assert.ok(buildPrintDoc({ title: "Schedule", roles: "lighting", sections: [], projectInfo: { designer: "Pat" }, settings: {} }).includes(">Pat<"));
+  // key: leading numbers group pieces ("1a" files under 1), the rest group by type after the highest number
+  const P = (id, type, label, extra = {}) => ({ id, type, category: "set", layer: "set", label, x: 100, y: 100, w: 40, h: 20, color: "#3d5a9e", ...extra });
+  const key = buildKey([P("a", "platform", "1 Gate platform"), P("b", "platform", "1a SR step"), P("c", "flat", "6 DSR Spinning leg SR", { notes: "Two-faced flat. Pivot SR." }),
+    P("d", "flat", "6 USL Spinning leg SL", { notes: "Two-faced flat. Pivot SL." }), P("e", "leg_drape", "Leg Curtain"), P("f", "leg_drape", "Leg Curtain (copy)")],
+    [{ id: "t", type: "textlabel", label: "9 APRON: direct address", color: "#e0b030" }]);
+  assert.deepEqual(key.map((k) => k.num), [1, 6, 9, 10]);
+  assert.equal(key[0].items.find((i) => i.el.id === "b").badge, "1a");
+  assert.equal(key[1].title, "Spinning leg"); assert.equal(key[1].count, 2); assert.equal(key[1].desc, "Two-faced flat.");
+  assert.equal(key[2].title, "Apron"); assert.equal(key[3].title, "Leg curtains"); assert.equal(key[3].count, 2);
+  // the drawing: well-formed, escaped, team and notes in the legend, pieces far off the stage left out
+  const gp = buildGroundPlanSVG({ elements: [P("a", "platform", "1 Gate <platform>"), P("z", "flat", "Stray", { x: 5000, y: 5000 })], venue: { curvedApron: true, notch: true },
+    stageW: 35.5, stageH: 22.5, projectInfo: { title: "Show", setDesigner: "Douglas" }, notes: "Keep wings clear", date: "Jan 1" });
+  assert.ok(gp.svg.startsWith("<svg") && gp.svg.endsWith("</svg>") && gp.svg.includes("Gate &lt;platform&gt;"));
+  assert.ok(gp.svg.includes(">Douglas<") && gp.svg.includes("Keep wings clear") && gp.svg.includes("35'-6&quot;"));
+  assert.equal(gp.key.length, 1);
+  // branded like the printouts: title block with every role and the document name, footer with the logo
+  assert.ok(gp.svg.includes(">GROUND PLAN<") && gp.svg.includes(">TECHNICAL DIRECTOR<") && gp.svg.includes(">Generated Jan 1<") && gp.svg.includes(">Page 1 of 1<"));
+  const branded = buildGroundPlanSVG({ elements: [], stageW: 20, stageH: 16, logo: '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 10"><title>Logo</title><rect width="40" height="10" fill="#CC8530"/></svg>' });
+  assert.ok(branded.svg.includes('viewBox="0 0 40 10"') && branded.svg.includes('fill="#CC8530"') && !branded.svg.includes("<title>"));
+  console.log("roles and ground plan ok");
+}

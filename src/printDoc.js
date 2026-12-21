@@ -4,6 +4,8 @@
 // them, plots are scaled to the space left on their sheet. Every sheet gets the same header and footer, and the
 // footer carries "Page X of Y". Pure string building (the logo is passed in), so it is testable in node.
 
+import { rolesFor } from "./roles.js";
+
 export const PAPERS = {
   letter: { label: "Letter (8.5 × 11 in)", w: 8.5, h: 11 },
   legal: { label: "Legal (8.5 × 14 in)", w: 8.5, h: 14 },
@@ -111,13 +113,14 @@ const PAGINATE = `
 
 // sections: [{ doc: "DESIGN PLOT", sub: "Stage & lighting", html: "<div class='summary'>..</div><div class='plotfit'>..</div><h2>..</h2><table>..</table>" }]
 // Top-level nodes in html are the paginated units: a TABLE splits by row, .plotfit fills the rest of its sheet, anything else stays whole.
-export function buildPrintDoc({ title, sections, projectInfo = {}, stageW, stageH, logo = "", settings, now, css = "" }) {
+export function buildPrintDoc({ title, sections, projectInfo = {}, roles = "design", stageW, stageH, logo = "", settings, now, css = "" }) {
   const dims = paperDims(settings), orient = normalizePrint(settings).orient;
   const date = now || new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
   const pi = projectInfo || {};
   const show = escHtml(pi.title || "Untitled Production"), venue = escHtml(pi.venue || "");
   const f = (n) => Number(n.toFixed(4));
-  const hasSize = stageW != null && stageH != null, nCells = hasSize ? 5 : 4;
+  const team = rolesFor(roles, pi);   // title-block roles for this kind of paperwork
+  const hasSize = stageW != null && stageH != null, nCells = team.length + (hasSize ? 3 : 2);
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -190,8 +193,7 @@ ${orient === "portrait" ? `  .hdr { flex-wrap: wrap; }
 <template id="tpl-hdr">
   <div class="show"><h1>${show}</h1><div class="vs">${venue}</div></div>
   <div class="meta">
-    <div class="mc"><div class="mk">Designer</div><div class="mv">${escHtml(pi.designer || "—")}</div></div>
-    <div class="mc"><div class="mk">Director</div><div class="mv">${escHtml(pi.director || "—")}</div></div>
+    ${team.map((r) => `<div class="mc"><div class="mk">${escHtml(r.label)}</div><div class="mv">${escHtml(r.name || "—")}</div></div>`).join("")}
     ${hasSize ? `<div class="mc"><div class="mk">Stage size</div><div class="mv">${escHtml(stageW)}' × ${escHtml(stageH)}'</div></div>` : ""}
     <div class="mc"><div class="mk">Date</div><div class="mv">${escHtml(date)}</div></div>
     <div class="mc"><div class="mk">Revision</div><div class="mv">${escHtml(pi.revision || "1")}</div></div>

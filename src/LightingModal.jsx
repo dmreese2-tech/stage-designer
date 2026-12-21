@@ -164,7 +164,7 @@ function MagicSheet({ lights, stageW, stageH, venue = {}, projectInfo }) {
   const W = (maxX - minX) * S + PAD * 2, H = (maxY - minY) * S + TOP + BOT;
   const print = () => {
     const svg = document.getElementById("magic-sheet-svg"); if (!svg) return;
-    openPrintDoc(buildPrintDoc({ title: "Magic sheet", projectInfo, stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(),
+    openPrintDoc(buildPrintDoc({ title: "Magic sheet", projectInfo, roles: "lighting", stageW, stageH, logo: LOGO_SVG, settings: getPrintSettings(),
       sections: [{ doc: "MAGIC SHEET", sub: "Channels by focus", html: `<div class="plotfit"><div class="plot-frame" style="background:#fff">${svg.outerHTML}</div></div>` }] }));
   };
   if (!lights.length) return <div style={{ color: COLORS.textDim, padding: 30, textAlign: "center" }}>No lighting fixtures in the plot yet.</div>;
