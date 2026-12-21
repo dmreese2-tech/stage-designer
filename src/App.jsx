@@ -1043,7 +1043,7 @@ export default function StageDesigner() {
   const exportItems = [
     { label:"Plot PDF", onClick:()=>generateDesignPDF(svgRef.current,elements,stageW,stageH,venue,projectInfo,{numberPieces}) },
     { label:"Schedule PDF", onClick:()=>generateInstrumentSchedulePDF(elements,stageW,stageH,projectInfo) },
-    { label:"Ground plan (PNG / SVG)…", onClick:()=>setShowGroundPlan(true) },
+    { label:"Ground plan (PDF / PNG / SVG)…", onClick:()=>setShowGroundPlan(true) },
     { label:"Neo patch (CSV)", onClick:()=>downloadNeoPatch(elements, projectInfo?.title) },
     { label:"Page setup…", onClick:()=>setShowPageSetup(true) },
     { label:"SVG image", onClick:exportSVG },
@@ -1096,7 +1096,7 @@ export default function StageDesigner() {
     <div className="sd-root" style={{ display:"flex", flexDirection:"column", background:COLORS.bg, color:COLORS.text, fontFamily:FONT_UI, overflow:"hidden" }}>
 
       {showPageSetup && <PageSetupModal onClose={()=>setShowPageSetup(false)}/>}
-      {showGroundPlan && <GroundPlanModal elements={elements} venue={venue} stageW={stageW} stageH={stageH} projectInfo={projectInfo} setProjectInfo={setProjectInfo} sceneName={activeScene?.name || ""} onClose={()=>setShowGroundPlan(false)}/>}
+      {showGroundPlan && <GroundPlanModal elements={elements} scenes={syncScene(scenes, activeSceneId, elements)} activeSceneId={activeSceneId} venue={venue} stageW={stageW} stageH={stageH} projectInfo={projectInfo} setProjectInfo={setProjectInfo} onClose={()=>setShowGroundPlan(false)}/>}
       {showProjectInfo && <ProjectInfoModal projectInfo={projectInfo} setProjectInfo={setProjectInfo} onClose={()=>setShowProjectInfo(false)}/>}
       {showCompare && <CompareModal elements={elements} onClose={()=>setShowCompare(false)}/>}
       {showSchedule && <ScheduleModal projectInfo={projectInfo} elements={elements} stageW={stageW} stageH={stageH} lightingEls={lightingEls} battens={battens} setSelected={setSelected} setSidebarTab={setSidebarTab} onClose={()=>setShowSchedule(false)}/>}
