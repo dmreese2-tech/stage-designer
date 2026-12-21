@@ -359,5 +359,5 @@ export function printHTML(result, plan, shop, info = {}) {
   .steps{display:grid;grid-template-columns:repeat(${settings.orient === "landscape" ? 3 : 2},1fr);gap:10px}.step{border:1px solid #bbb;padding:6px 8px;position:relative;padding-left:30px}
   .sn{position:absolute;left:6px;top:6px;width:18px;height:18px;border-radius:9px;background:#222;color:#fff;font-size:9pt;font-weight:700;text-align:center;line-height:18px}.st{font-size:9pt;margin-bottom:4px}.sf{display:flex;justify-content:center}.sf svg{width:auto;max-width:100%;height:auto;max-height:${settings.orient === "landscape" ? 2.3 : 3}in}
   .tot{margin-top:10px;font-size:11pt}.note{margin-top:10px;color:#666;font-size:9pt}`;
-  return buildPrintDoc({ title: "Construction", sections, projectInfo: info, logo: info.logo || "", settings, css });
+  return buildPrintDoc({ title: "Construction", sections, projectInfo: info, roles: "construction", logo: info.logo || "", settings, css });
 }

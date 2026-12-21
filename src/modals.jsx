@@ -5,19 +5,21 @@ import { generateInstrumentSchedulePDF } from "./pdf.js";
 import { Dialog } from "./layout.jsx";
 import { useState } from "react";
 import { PAPERS, getPrintSettings, setPrintSettings } from "./printDoc.js";
+import { ROLES } from "./roles.js";
 // modals.jsx — project info and channel/batten schedule dialogs.
   // ── Project info modal ────────────────────────────────────────────────────
 export function ProjectInfoModal({ projectInfo, setProjectInfo, onClose }) {
   return (
     <Dialog title="Project information" width={440} onClose={onClose}
       footer={<><Btn onClick={onClose}>Cancel</Btn><Btn active onClick={onClose}>Save</Btn></>}>
-      {[["Production Title","title"],["Venue","venue"],["Lighting Designer","designer"],["Director","director"],["Revision #","revision"]].map(([lbl,key])=>(
+      {[["Production Title","title"],["Venue","venue"],...ROLES.map(r=>[r.label,r.key]),["Revision #","revision"]].map(([lbl,key])=>(
         <label key={key} style={{ display:"block", marginBottom:12 }}>
           <div style={{ fontSize:11, color:COLORS.textDim, marginBottom:4 }}>{lbl}</div>
           <input value={projectInfo[key]||""} onChange={e=>setProjectInfo(p=>({...p,[key]:e.target.value}))}
             style={{ width:"100%", background:COLORS.bg, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"6px 8px", fontSize:12, fontFamily:"inherit", boxSizing:"border-box" }}/>
         </label>
       ))}
+      <div style={{ fontSize:10, color:COLORS.textDim, lineHeight:1.5 }}>Each printout's title block shows the roles that matter to it: lighting paperwork the lighting designer, Build sheets the technical director and set designer, and so on. The ground plan lists everyone who is filled in.</div>
     </Dialog>
   );
 }

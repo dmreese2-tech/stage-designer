@@ -3,6 +3,18 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Production roles
+- Project info now has Technical Director, Set Designer, Lighting Designer, Director and Producer.
+- Each printout's title block shows the roles that matter to it: the Plot PDF shows the set designer, lighting designer and director; the instrument schedule and magic sheet the lighting designer, director and producer; Build sheets the technical director, set designer and producer; the shift list the technical director, director and producer.
+- Older files open unchanged: their single Designer field (shown as Lighting Designer) moves into Lighting Designer.
+
+## Ground plan export
+- Export > Ground plan opens a preview with Download PNG and Download SVG. The drawing is the stage to scale with dimension lines, the centre line and plaster line, the set pieces colour-coded and numbered on the plan, and entrances in the stage edges lettered A, B, C.
+- The sheet is branded like the other printouts: the same Upstage Systems title block across the top (show, venue, all five roles, scene, date, revision, and "Set design / GROUND PLAN"), and the same footer with the Stage Designer logo, the generated date, show and venue.
+- A panel on the right gives a numbered key with a short description of each piece, notes, a 10 ft scale bar and the stage size.
+- Pieces whose label starts with a number ("7 Bench 2", "1a SR step") share that number in the key; others are grouped by type and numbered after them. A text label that starts with an unused number ("9 APRON: direct address") gets its own key entry. Lights, battens and the house are left off.
+- The notes box in the dialog fills the legend's Notes and is saved with the show.
+
 ## Needs to be built check box
 - Properties has a new "Needs to be built" check box on every set piece the Build screen can make (flats, platforms, stairs, walls, columns, soft goods and so on). It starts ticked, so existing plans are unchanged.
 - Untick it for stock, rented or borrowed pieces: the piece is left out of the Build screen's drawings, steps, cut list, buy list and build status, and shows only in the small "Not generated" list with a "build it" link to tick it again. The Build screen's own "Don't build" box is the same setting.
