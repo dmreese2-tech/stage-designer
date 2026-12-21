@@ -9,11 +9,13 @@ Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31
 - Older files open unchanged: their single Designer field (shown as Lighting Designer) moves into Lighting Designer.
 
 ## Ground plan export
-- Export > Ground plan opens a preview with Download PNG and Download SVG. The drawing is the stage to scale with dimension lines, the centre line and plaster line, the set pieces colour-coded and numbered on the plan, and entrances in the stage edges lettered A, B, C.
-- The sheet is branded like the other printouts: the same Upstage Systems title block across the top (show, venue, all five roles, scene, date, revision, and "Set design / GROUND PLAN"), and the same footer with the Stage Designer logo, the generated date, show and venue.
-- A panel on the right gives a numbered key with a short description of each piece, notes, a 10 ft scale bar and the stage size.
-- Pieces whose label starts with a number ("7 Bench 2", "1a SR step") share that number in the key; others are grouped by type and numbered after them. A text label that starts with an unused number ("9 APRON: direct address") gets its own key entry. Lights, battens and the house are left off.
-- The notes box in the dialog fills the legend's Notes and is saved with the show.
+- Export > Ground plan opens a preview with PDF, PNG and SVG. A show with scenes gets one sheet per scene, with each moving piece where it stands in that scene; PDF opens every sheet in the print window (one page each), and PNG / SVG save the sheet shown. Arrows and a list step through the scenes in the preview.
+- Each sheet is letter size, landscape, branded like the other printouts: the Upstage Systems title block across the top (show, venue, all five roles, scene, date, revision, and the act and scene above GROUND PLAN), and the footer with the Stage Designer logo, the generated date, show and venue, and Page X of Y.
+- The show name shrinks (14 pt down to 11 pt) and then wraps so it always fits its part of the title block; text is measured with the browser's own fonts.
+- The drawing is the stage to scale with dimension lines, the centre line and plaster line, the set pieces colour-coded and numbered, and entrances in the stage edges lettered A, B, C. It takes all the room the key column leaves.
+- The key column on the right is as narrow as it can be (from about 2.5") while every entry still fits. Notes and the 10 ft scale bar sit under the drawing.
+- Pieces whose label starts with a number ("7 Bench 2", "1a SR step") share that number in the key; others are grouped by type and numbered after them. Numbers are the same on every scene's sheet. A text label that starts with an unused number ("9 APRON: direct address") gets its own key entry. Lights, battens and the house are left off.
+- The notes box in the dialog fills the Notes on every sheet and is saved with the show.
 
 ## Needs to be built check box
 - Properties has a new "Needs to be built" check box on every set piece the Build screen can make (flats, platforms, stairs, walls, columns, soft goods and so on). It starts ticked, so existing plans are unchanged.

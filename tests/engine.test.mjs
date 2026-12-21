@@ -637,5 +637,26 @@ console.log("ALL PASS 4");
   assert.ok(gp.svg.includes(">GROUND PLAN<") && gp.svg.includes(">TECHNICAL DIRECTOR<") && gp.svg.includes(">Generated Jan 1<") && gp.svg.includes(">Page 1 of 1<"));
   const branded = buildGroundPlanSVG({ elements: [], stageW: 20, stageH: 16, logo: '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 10"><title>Logo</title><rect width="40" height="10" fill="#CC8530"/></svg>' });
   assert.ok(branded.svg.includes('viewBox="0 0 40 10"') && branded.svg.includes('fill="#CC8530"') && !branded.svg.includes("<title>"));
+  // one sheet per scene: moving pieces take each scene's pose, the key keeps its numbers, the footer counts pages
+  const { buildGroundPlanPages, buildGroundPlanPrint } = await import("../src/groundPlan.js");
+  const els = [P("w", "wagon", "Wagon", { motion: "moving" }), P("f", "flat", "Flat"), P("s", "stairs", "Stairs", { motion: "moving" })];
+  const scs = [{ id: "s1", act: "1", scene: "1", name: "Home", pose: { w: { x: 100, y: 100 }, s: { x: 5000, y: 5000 } } },
+    { id: "s2", act: "1", scene: "2", name: "", pose: { w: { x: 300, y: 200 }, s: { x: 200, y: 200 } } }];
+  const pgs = buildGroundPlanPages({ elements: els, scenes: scs, stageW: 30, stageH: 20, projectInfo: { title: "Show" }, date: "Jan 1" });
+  assert.equal(pgs.length, 2);
+  assert.ok(pgs[0].svg.includes(">Page 1 of 2<") && pgs[1].svg.includes(">Page 2 of 2<"));
+  assert.ok(pgs[0].svg.includes(">Home<") && pgs[0].svg.includes(">ACT 1 · SCENE 1<") && pgs[1].svg.includes(">Act 1 · Sc 2<"));
+  const num = (pg, id) => pg.key.find((k) => k.items.some((it) => it.el.id === id))?.num;
+  assert.equal(num(pgs[0], "s"), undefined);                 // stairs parked off the plan in scene 1
+  assert.equal(num(pgs[0], "f"), num(pgs[1], "f")); assert.ok(num(pgs[1], "s"));
+  assert.equal(pgs[1].key.find((k) => k.items.some((it) => it.el.id === "w")).items.find((it) => it.el.id === "w").el.x, 300);
+  assert.equal(buildGroundPlanPages({ elements: els, stageW: 30, stageH: 20 }).length, 1);
+  const doc = buildGroundPlanPrint(pgs, { title: "Show - ground plan", paper: { w: 11, h: 8.5 } });
+  assert.equal((doc.match(/class="sheet"/g) || []).length, 2); assert.ok(doc.includes("size: 11in 8.5in"));
+  // a long show name shrinks, then wraps, so it stays inside its part of the title block
+  const long = buildGroundPlanSVG({ elements: [], stageW: 30, stageH: 20, date: "Jan 1",
+    projectInfo: { title: "The Very Long Production Title of the Spring Season Musical Revue Unit Set Version Two", producer: "interACT Theatre Productions" } });
+  const tl = [...long.svg.matchAll(/font-weight="900" fill="#111" letter-spacing="[^"]+">([^<]+)</g)].map((m) => m[1]).filter((t) => !/^(KEY|NOTES)$/.test(t));
+  assert.ok(tl.length >= 2 && tl.join(" ").startsWith("The Very Long") && tl.join(" ").endsWith("Version Two"));
   console.log("roles and ground plan ok");
 }
