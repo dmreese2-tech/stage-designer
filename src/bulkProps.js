@@ -7,6 +7,7 @@ import { canMove } from "./scenes.js";
 import { isOpeningFlat, getOpening } from "./openings.js";
 import { isFixture, aimTarget, tiltPatch, panPatch } from "./lighting.js";
 import { parseFtIn } from "./units.js";
+import { templateOptions } from "./construction.js";
 
 const PLATFORMS = ["platform", "tri_platform", "stairs"];
 const isBatten = (e) => e.type === "batten", isText = (e) => e.type === "textlabel", isPin = (e) => e.type === "pin";
@@ -23,6 +24,7 @@ export const BULK_FIELDS = [
   { key: "label", label: "Label / name", group: "General", kind: "text", applies: plain, get: (e) => e.label ?? "" },
   { key: "layer", label: "Layer", group: "General", kind: "select", applies: plain, get: (e) => e.layer || "set", options: () => LAYERS.map((l) => [l.id, l.label]) },
   { key: "notes", label: "Notes", group: "General", kind: "textarea", applies: (e) => plain(e) && !isText(e), get: (e) => e.notes ?? "" },
+  { key: "build", label: "Needs to be built", group: "General", kind: "check", applies: (e) => templateOptions(e).length > 0, get: (e) => !e.construction?.skip, patch: (e, v) => ({ construction: { ...con(e), skip: v ? undefined : true } }) },
   { key: "motion", label: "Moves between scenes", group: "General", kind: "check", applies: canMove, get: (e) => e.motion === "moving", patch: (e, v) => ({ motion: v ? "moving" : undefined }) },
   { key: "color", label: "Colour", group: "General", kind: "color", applies: (e) => !isFixture(e) && plain(e), get: (e) => e.color || "#888888" },
 
@@ -30,7 +32,7 @@ export const BULK_FIELDS = [
   { key: "w", label: "Width (ft-in)", group: "Size and position", kind: "ftin", applies: (e) => e.w !== undefined && !isBatten(e) && !isText(e) && plain(e), get: (e) => (e.w || 0) / GRID, patch: (e, v) => ({ w: Math.max(1, v * GRID) }) },
   { key: "h", label: "Depth (ft-in)", group: "Size and position", kind: "ftin", applies: (e) => e.h !== undefined && !isBatten(e) && !isText(e) && plain(e), get: (e) => (e.h || 0) / GRID, patch: (e, v) => ({ h: Math.max(1, v * GRID) }) },
   { key: "height", label: "Height (ft-in, vertical)", group: "Size and position", kind: "ftin", clearable: true, applies: upright, get: (e) => (e.height > 0 ? e.height / 12 : ""), patch: (e, v) => ({ height: v ? Math.round(v * 12 * 8) / 8 : undefined }) },
-  { key: "elevation", label: "Raised off floor (in)", group: "Size and position", kind: "number", applies: surface, get: (e) => e.elevation ?? 0, patch: (e, v) => ({ elevation: Math.max(0, v) }) },
+  { key: "elevation", label: "Raised off floor (ft-in)", group: "Size and position", kind: "ftin", applies: surface, get: (e) => (e.elevation ?? 0) / 12, patch: (e, v) => ({ elevation: Math.max(0, Math.round((v || 0) * 12 * 8) / 8) }) },
   { key: "fontSize", label: "Font size", group: "Size and position", kind: "number", applies: isText, get: (e) => e.fontSize ?? "" },
 
   { key: "dimmer", label: "Dimmer", group: "Lighting", kind: "text", applies: isFixture, get: (e) => e.dimmer ?? "" },
@@ -43,6 +45,8 @@ export const BULK_FIELDS = [
   { key: "focused", label: "Show beam", group: "Lighting", kind: "check", applies: isFixture, get: (e) => !!e.focused },
   { key: "battenId", label: "Assign to batten", group: "Lighting", kind: "select", applies: isFixture, get: (e) => e.battenId || "", options: (ctx) => [["", "— None —"], ...(ctx.battens || []).map((b) => [b.id, b.label || "Batten"])], patch: (e, v) => ({ battenId: v || null }) },
   { key: "mount", label: "Mount", group: "Lighting", kind: "select", applies: isFixture, get: (e) => e.mount || "batten", options: () => MOUNTS },
+  { key: "neoBrand", label: "Neo brand", group: "Lighting", kind: "text", applies: isFixture, get: (e) => e.neoBrand ?? "", patch: (e, v) => ({ neoBrand: v || undefined }) },
+  { key: "neoFixture", label: "Neo fixture name", group: "Lighting", kind: "text", applies: isFixture, get: (e) => e.neoFixture ?? "", patch: (e, v) => ({ neoFixture: v || undefined }) },
   { key: "z", label: "Mount height (ft-in)", group: "Lighting", kind: "ftin", clearable: true, applies: isFixture, get: (e) => (e.z === undefined || e.z === null || e.z === "" ? "" : +e.z), patch: (e, v) => ({ z: v }) },
   { key: "tilt", label: "Tilt ° (90 = down, 0 = level)", group: "Lighting", kind: "deg", applies: isFixture, get: (e, ctx) => r1(aimTarget(e, ctx.elements).tiltDeg), patch: (e, v, ctx) => tiltPatch(e, ctx.elements, v) },
   { key: "pan", label: "Pan ° (0 = downstage, + toward SL)", group: "Lighting", kind: "deg", applies: isFixture, get: (e, ctx) => r1(aimTarget(e, ctx.elements).panDeg), patch: (e, v, ctx) => panPatch(e, ctx.elements, v) },

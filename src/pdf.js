@@ -1,6 +1,6 @@
 import LOGO_SVG from "./printLogo.js";
 import { GRID, GEL_PRESETS, FIXTURE_DEFS, SET_DEFS } from "./constants.js";
-import { fmtTrim } from "./units.js";
+import { fmtTrim, fmtFtIn } from "./units.js";
 import { battenGroups, plotPagePlan, focusRow, fixtureBounds, battenBounds, pieceBounds, unionBounds, fitBox } from "./plotPages.js";
 import { buildPrintDoc, openPrintDoc, getPrintSettings } from "./printDoc.js";
 // pdf.js — print-to-PDF documents (instrument schedule and design plot). Pure string builders, no server.
@@ -198,7 +198,7 @@ export function generateDesignPDF(svgEl, elements, stageW, stageH, venue, projec
   const fmtFt = (px) => { const v = Math.round((px||0)/GRID*100)/100; return `${v}'`; };
   const fmtElev = (inches) => {
     const n = Number(inches) || 0;
-    return n === 0 ? "Floor" : `${Math.round(n*100)/100}"`;
+    return n === 0 ? "Floor" : fmtFtIn(n / 12);
   };
   const pieceRow = (p, i) => {
     const name = p.label || typeLabel(p.type);

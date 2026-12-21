@@ -573,7 +573,7 @@ export function buildAll(elements, shop, grid = 20) {
   const counters = {}, pieces = [], others = [];
   for (const el of elements) {
     if (el.category !== "set" && el.layer !== "softgoods" && el.layer !== "set" && el.category !== "softgoods") continue;
-    if (el.construction?.skip) { others.push({ el, reason: "Skipped by you" }); continue; }
+    if (el.construction?.skip) { others.push({ el, reason: "Marked not to be built" }); continue; }
     const tpl = templateFor(el, shop);
     if (!tpl) { others.push({ el, reason: el.layer === "softgoods" ? "Soft goods" : "No build template (prop / furniture / custom)" }); continue; }
     const prefix = PREFIX[tpl];

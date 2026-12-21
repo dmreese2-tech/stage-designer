@@ -7,6 +7,7 @@ import LOGO_SVG from "./printLogo.js";
 import { buildPrintDoc, openPrintDoc, getPrintSettings } from "./printDoc.js";
 import { WsFrame } from "./layout.jsx";
 import { gelHex, trimFt, isFixture, specOf, loadSummary, colourCuts, equipmentKey, autoNumberChannels, autoAddress, patchConflicts, patchCSV, beamInfo, mountHeightFt, sectionAxis } from "./lighting.js";
+import { neoPatch, downloadNeoPatch } from "./neo.js";
 
 const th = { textAlign: "left", padding: "4px 8px", fontSize: 10, color: COLORS.textDim, borderBottom: `1px solid ${COLORS.border}`, whiteSpace: "nowrap" };
 const td = { padding: "4px 8px", fontSize: 11, borderBottom: `1px solid ${COLORS.border}33` };
@@ -20,6 +21,7 @@ export default function LightingModal({ stageW = 36, stageH = 27, venue = {}, el
   const cuts = useMemo(() => colourCuts(elements), [elements]);
   const key = useMemo(() => equipmentKey(elements, label), [elements]);
   const bad = useMemo(() => patchConflicts(elements), [elements]);
+  const neo = useMemo(() => neoPatch(elements), [elements]);
   const bl = (id) => elements.find((e) => e.id === id)?.label || "";
   const download = () => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([patchCSV(elements, label)], { type: "text/csv" }));
@@ -38,8 +40,14 @@ export default function LightingModal({ stageW = 36, stageH = 27, venue = {}, el
             <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
               <Btn onClick={() => setElements((e) => autoNumberChannels(e))} title="Numbers channels from stage right to left on each batten, downstage battens first">Auto-number channels</Btn>
               <Btn onClick={() => setElements((e) => autoAddress(e))} title="Assigns DMX universe and address in channel order">Auto-assign DMX addresses</Btn>
+              <Btn onClick={() => downloadNeoPatch(elements, projectInfo?.title)} title="CSV for the Vari-Lite Neo console: Options > Import Patch Data from CSV File">Neo patch CSV</Btn>
               {bad.size > 0 && <span style={{ color: "#ff6677", fontSize: 11, alignSelf: "center" }}>⚠ {bad.size} fixtures share DMX addresses</span>}
             </div>
+            {neo.problems.length > 0 && (
+              <details style={{ fontSize: 11, color: COLORS.textDim, marginBottom: 10, background: COLORS.bg, border: `1px solid ${COLORS.border}`, borderRadius: 4, padding: "5px 8px" }}>
+                <summary style={{ cursor: "pointer", color: COLORS.accent }}>Neo patch: {neo.problems.length} thing{neo.problems.length === 1 ? "" : "s"} to check before you export ({neo.rows.length} channels ready)</summary>
+                <ul style={{ margin: "6px 0 0 16px", padding: 0, lineHeight: 1.5 }}>{neo.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>
+              </details>)}
             <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead><tr>{["Ch", "Dimmer", "Univ", "Addr", "Footprint", "Position", "Type", "W", "Colour", "Hang ft", "Throw ft"].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
               <tbody>{lights.map((l) => { const sp = specOf(l), bi = beamInfo(l, elements); return (

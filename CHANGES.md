@@ -3,6 +3,22 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Needs to be built check box
+- Properties has a new "Needs to be built" check box on every set piece the Build screen can make (flats, platforms, stairs, walls, columns, soft goods and so on). It starts ticked, so existing plans are unchanged.
+- Untick it for stock, rented or borrowed pieces: the piece is left out of the Build screen's drawings, steps, cut list, buy list and build status, and shows only in the small "Not generated" list with a "build it" link to tick it again. The Build screen's own "Don't build" box is the same setting.
+- Bulk edit has it too, so several pieces can be marked at once.
+
+## Raised off floor takes feet and inches, and pieces stack correctly
+- "Raised off floor" (and a platform's deck height) now takes feet and inches like Height, for example 7' or 7'-6". It is still saved in inches, so older files open unchanged. Bulk edit and the set-piece schedule in the Plot PDF use feet and inches too.
+- Under the box, the panel shows where the top of the piece lands (raised off floor plus height), so to stack one piece on another you set its Raised off floor to the lower piece's top.
+- Fixed: the 3D view added a hidden 3 ft sill to every window on top of its Raised off floor, so a window set to 7' drew from 10' to 14' while the side section and labels said 7' to 11'. Windows now start exactly at their Raised off floor value in every view. New windows are placed with a 3' raised off floor so they look the same as before; a window in an older file that was left at 0" will now sit on the floor in 3D, so give it a Raised off floor if it needs one.
+
+## Neo patch export
+- Export > Neo patch (CSV), and a "Neo patch CSV" button in Paperwork > Patch, write a patch file for the Vari-Lite Neo console. Load it on the Neo with Options > Import Patch Data from CSV File.
+- One row per channel in Neo's documented format: channel, dimmer, fixture brand, fixture name. The dimmer is the DMX output counted across universes (universe 2 address 10 is 522); a channel with several fixtures gets the list of outputs in quotes.
+- Each fixture's Properties has Neo brand and Neo fixture name boxes (and Bulk edit). Leave them blank for conventionals on dimmers. For LED and moving lights, type the names exactly as Neo's fixture library spells them; without them Neo patches the unit as a single dimmer.
+- Paperwork > Patch lists anything to check before exporting: fixtures with no channel or address, moving lights with no Neo fixture name, a library fixture sharing a channel, and a DMX output used on two channels.
+
 ## Show Beam toggle works again on the plan
 - A fixture's beam markings (cone and lit ellipse) on the plan now follow its Show Beam On/Off setting again. The small aim pointer on the symbol still shows when a fixture is aimed.
 - The per-batten and off-batten Plot PDF pages always show beams, since they are the focus pages; the overview plot follows the toggles.

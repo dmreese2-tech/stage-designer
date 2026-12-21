@@ -81,7 +81,7 @@ function PieceDetail({ pc, onPatch }) {
           </div>
         )}
         <label style={{ display: "flex", alignItems: "flex-end", gap: 6, fontSize: 11, color: C.dim, paddingBottom: 5 }}>
-          <input type="checkbox" checked={!!c.skip} onChange={(e) => onPatch({ skip: e.target.checked })} /> Don't build
+          <input type="checkbox" checked={!!c.skip} onChange={(e) => onPatch({ skip: e.target.checked || undefined })} /> Don't build
         </label>
       </div>
       {pc.warnings.map((w, i) => <div key={i} style={{ background: "#3a2e10", border: `1px solid ${C.warn}`, color: C.warn, borderRadius: 4, padding: "5px 9px", fontSize: 11, marginBottom: 6 }}>⚠ {w}</div>)}
@@ -178,7 +178,7 @@ function PiecesTab({ result, selId, setSelId, patchEl }) {
             {result.others.map((o, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "2px 0", gap: 6 }}>
                 <span>{o.el.label || o.el.type}</span>
-                {o.reason === "Skipped by you" ? <span style={{ cursor: "pointer", color: C.accent }} onClick={() => patchEl(o.el.id, { skip: false })}>restore</span> : <span title={o.reason}>—</span>}
+                {o.reason === "Marked not to be built" ? <span style={{ cursor: "pointer", color: C.accent }} title="Ticks Needs to be built again" onClick={() => patchEl(o.el.id, { skip: undefined })}>build it</span> : <span title={o.reason}>—</span>}
               </div>
             ))}
           </div>
