@@ -3,6 +3,11 @@
 Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31 upload (App.jsx, 2,575 lines).
 
 
+## Upstage Systems top navigation bar
+- Stage Designer now opens with the same top bar as the other Upstage Systems pages: the Upstage Systems logo (links to upstage.systems) and Recent, Earlier, Resume, Contact and Apps, with Apps marked in orange.
+- On windows narrower than about 680 px the links fold into a Menu button on the right; on short windows (a phone or tablet on its side) the bar is slimmer so the plan keeps its room. It leaves room for the iPhone and iPad status bar when the app is added to the Home Screen, and it is left off printouts.
+- The app's own top bar is unchanged below it, except that the small Apps button on desktop is gone, since the site bar has Apps.
+
 ## Production roles
 - Project info now has Technical Director, Set Designer, Lighting Designer, Director and Producer.
 - Each printout's title block shows the roles that matter to it: the Plot PDF shows the set designer, lighting designer and director; the instrument schedule and magic sheet the lighting designer, director and producer; Build sheets the technical director, set designer and producer; the shift list the technical director, director and producer.

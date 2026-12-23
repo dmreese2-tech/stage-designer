@@ -34,3 +34,36 @@ body { margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .sd-root [style*="font-size: 11px"] { font-size: 13px !important; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+/* Upstage Systems site bar (SiteHeader.jsx): matches assets/chrome.css on upstage.systems and apps.upstage.systems */
+.sd-site { position: relative; z-index: 950; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top)); background: #12161B; border-bottom: 1px solid #2A323C; }
+.sd-site-logo { display: block; flex: none; line-height: 0; }
+.sd-site-logo img { display: block; width: 180px; height: 51px; }
+.sd-site-nav { display: flex; gap: 8px; }
+.sd-site-nav a, .sd-site-drop a, .sd-site-menu { font-family: "Oswald", "Arial Narrow", sans-serif; text-transform: uppercase; font-size: 12px; line-height: 16px;
+  font-weight: 500; letter-spacing: .12em; color: #EDEFF2; text-decoration: none; }
+.sd-site-nav a { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: 0 12px;
+  border-top: 2px solid transparent; border-bottom: 2px solid transparent; white-space: nowrap; }
+.sd-site-nav a:hover { border-bottom-color: #3C4A58; color: #EDEFF2; }
+.sd-site-nav a[aria-current="page"], .sd-site-drop a[aria-current="page"] { border-bottom-color: #E8A33D; color: #E8A33D; }
+.sd-site-menu { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; background: transparent;
+  border: 1px solid #2A323C; border-radius: 4px; cursor: pointer; touch-action: manipulation; }
+.sd-site-drop { position: absolute; top: 100%; right: 8px; min-width: 200px; display: flex; flex-direction: column; padding: 4px;
+  background: #12161B; border: 1px solid #3C4A58; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.sd-site-drop a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 4px; border-left: 2px solid transparent; }
+.sd-site-drop a:hover { background: #1A2027; }
+.sd-site-drop a[aria-current="page"] { border-left-color: #E8A33D; }
+.sd-site a:focus-visible, .sd-site button:focus-visible { outline: 2px solid #E8A33D; outline-offset: 1px; }
+/* narrow windows: links fold into the Menu button */
+@media (max-width: 679px) {
+  .sd-site { padding: 4px 8px 4px 12px; padding-top: calc(4px + env(safe-area-inset-top)); }
+  .sd-site-logo img { width: 141px; height: 40px; }
+  .sd-site-nav { display: none; }
+  .sd-site-menu { display: inline-flex; }
+}
+/* short windows (phone or tablet on its side): a slimmer bar so the plan keeps its room */
+@media (max-height: 599px) {
+  .sd-site { padding-top: calc(2px + env(safe-area-inset-top)); padding-bottom: 2px; }
+  .sd-site-logo img { width: 141px; height: 40px; }
+}
+@media print { .sd-site { display: none; } }

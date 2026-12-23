@@ -5,6 +5,7 @@ import ConstructionModal from "./ConstructionModal.jsx";
 import { loadShop, mergeShop } from "./construction.js";
 import logoHorizontal from "./assets/logos/stage-designer-lockup-on-dark.svg";
 import logoMark from "./assets/logos/stage-designer-mark-on-dark.svg";
+import SiteHeader from "./SiteHeader.jsx";
 import { Icon, useViewport, MenuButton, Sheet, AskText, ctl, ghost, primary } from "./layout.jsx";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, BATTEN_DEFS, SET_DEFS, TOOLS, LAYERS, VENUE_CONFIGS, DEFAULT_VENUE, FONT_UI, FONT_DISPLAY, FONT_MONO } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
@@ -1106,10 +1107,9 @@ export default function StageDesigner() {
         onSkip={()=>setShowVenuePicker(false)}/>}
       {showVenueEditor && <VenueEditorModal venue={venue} stageW={stageW} stageH={stageH} setStageW={setStageW} setStageH={setStageH} onClose={()=>setShowVenueEditor(false)} onApply={(d)=>{setVenue(d); setShowVenueEditor(false);}}/>}
 
-      {/* ── top bar ── */}
+      {/* ── Upstage Systems site bar, then the app's own top bar ── */}
+      <SiteHeader/>
       <div style={{ display:"flex", alignItems:"center", gap:vp==="phone"?8:12, padding:vp==="phone"?"0 8px":"0 12px", minHeight:vp==="desktop"?52:56, background:COLORS.raised, borderBottom:`1px solid ${COLORS.border}`, flexShrink:0 }}>
-        {vp === "desktop" && (
-          <a href="https://apps.upstage.systems" title="Back to Upstage Systems apps" style={{ ...ghost({ height:36, padding:"0 10px", border:`1px solid ${COLORS.border}`, color:COLORS.textDim, textDecoration:"none", fontSize:12 }) }}>Apps</a>)}
         <a href="https://apps.upstage.systems" title="Back to Upstage Systems apps" style={{ display:"flex", flex:"none", minHeight:44, alignItems:"center" }}><img src={vp==="desktop" ? logoHorizontal : logoMark} alt="Stage Designer by Upstage Systems" style={{ width:vp==="desktop"?148:44, height:"auto", display:"block", flex:"none" }}/></a>
         <div style={{ display:"flex", flexDirection:"column", lineHeight:1.2, minWidth:0, flex:vp==="desktop"?"none":1 }}>
           <span style={{ fontFamily:FONT_DISPLAY, textTransform:"uppercase", letterSpacing:"0.04em", fontWeight:600, fontSize:14, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:vp==="desktop"?150:undefined }}>{projectInfo.title || (vp==="desktop" ? "" : "Stage Designer")}</span>
