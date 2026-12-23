@@ -1,10 +1,11 @@
 // SiteHeader.jsx — the Upstage Systems top navigation bar, the same one the upstage.systems and
 // apps.upstage.systems pages use (their assets/chrome.css). Styles live in app.css under .sd-site.
 // Wide windows show the links in a row; narrow ones fold them into a Menu button.
+// On a phone held sideways App leaves this bar out and puts the same links in its More menu.
 import { useState, useEffect, useRef } from "react";
 import lockup from "./assets/logos/upstage-lockup-horizontal-on-dark.svg";
 
-const LINKS = [
+export const SITE_LINKS = [
   ["Recent", "https://upstage.systems/#recent"],
   ["Earlier", "https://upstage.systems/#earlier"],
   ["Resume", "https://upstage.systems/contact.html#resume"],
@@ -23,7 +24,7 @@ export default function SiteHeader() {
     document.addEventListener("pointerdown", away); document.addEventListener("keydown", esc); window.addEventListener("resize", wide);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); window.removeEventListener("resize", wide); };
   }, [open]);
-  const links = LINKS.map(([label, href, here]) => (
+  const links = SITE_LINKS.map(([label, href, here]) => (
     <a key={label} href={href} aria-current={here ? "page" : undefined} onClick={() => setOpen(false)}>{label}</a>));
   return (
     <header className="sd-site" ref={ref}>

@@ -30,6 +30,19 @@ export function useViewport() {
   return vp;
 }
 
+// "Short" window: a phone held sideways (or any window under 500 px tall that is at least 600 px wide).
+// The app hides the site bar and the status bar there and folds their controls into the More menu.
+export function useShort() {
+  const q = () => (typeof window !== "undefined" && window.innerHeight < 500 && window.innerWidth >= 600);
+  const [short, setShort] = useState(q);
+  useEffect(() => {
+    const on = () => setShort(q());
+    window.addEventListener("resize", on); window.addEventListener("orientationchange", on);
+    return () => { window.removeEventListener("resize", on); window.removeEventListener("orientationchange", on); };
+  }, []);
+  return short;
+}
+
 export const ctl = (active, extra = {}) => ({
   height: 44, padding: "0 14px", display: "flex", alignItems: "center", gap: 8, borderRadius: 4, cursor: "pointer",
   background: active ? COLORS.accentDim : "transparent", color: active ? COLORS.text : COLORS.textDim,

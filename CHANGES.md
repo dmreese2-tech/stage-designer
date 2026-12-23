@@ -7,6 +7,7 @@ Baseline: the `main` branch of dmreese2-tech/stage-designer as of the 2026-10-31
 - Stage Designer now opens with the same top bar as the other Upstage Systems pages: the Upstage Systems logo (links to upstage.systems) and Recent, Earlier, Resume, Contact and Apps, with Apps marked in orange.
 - On windows narrower than about 680 px the links fold into a Menu button on the right; on short windows (a phone or tablet on its side) the bar is slimmer so the plan keeps its room. It leaves room for the iPhone and iPad status bar when the app is added to the Home Screen, and it is left off printouts.
 - The app's own top bar is unchanged below it, except that the small Apps button on desktop is gone, since the site bar has Apps.
+- On a phone held sideways (a window under 500 px tall) the site bar is left out and its links move to the bottom of the More menu. The app's top bar is slimmer there, the bottom status bar is hidden (Grid, Scale, grid size, door swings and Snap are in the More menu, as on phones), and the floating tool rail packs into two columns, so the plan gets most of the screen.
 
 ## Production roles
 - Project info now has Technical Director, Set Designer, Lighting Designer, Director and Producer.

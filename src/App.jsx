@@ -5,8 +5,8 @@ import ConstructionModal from "./ConstructionModal.jsx";
 import { loadShop, mergeShop } from "./construction.js";
 import logoHorizontal from "./assets/logos/stage-designer-lockup-on-dark.svg";
 import logoMark from "./assets/logos/stage-designer-mark-on-dark.svg";
-import SiteHeader from "./SiteHeader.jsx";
-import { Icon, useViewport, MenuButton, Sheet, AskText, ctl, ghost, primary } from "./layout.jsx";
+import SiteHeader, { SITE_LINKS } from "./SiteHeader.jsx";
+import { Icon, useViewport, useShort, MenuButton, Sheet, AskText, ctl, ghost, primary } from "./layout.jsx";
 import { GRID, COLORS, GEL_PRESETS, FIXTURE_DEFS, BATTEN_DEFS, SET_DEFS, TOOLS, LAYERS, VENUE_CONFIGS, DEFAULT_VENUE, FONT_UI, FONT_DISPLAY, FONT_MONO } from "./constants.js";
 import { parseFtIn, fmtFtIn } from "./units.js";
 import { resolveAccess } from "./access.js";
@@ -121,6 +121,7 @@ export default function StageDesigner() {
   const [stageH, setStageH] = useState(_auto?.stageH ?? 26.5); // Burgdorff: 26'6" deep
   const [sidebarTab, setSidebarTab] = useState("elements");
   const vp = useViewport();                                  // "phone" | "tablet" | "desktop"
+  const short = useShort() && vp !== "phone";                // phone held sideways: slimmer chrome
   const [panelMode, setPanelMode] = useState(null);          // tablet / phone inspector sheet: null | "peek" | "open"
   const [showLibrary, setShowLibrary] = useState(false);     // tablet / phone Add-to-plot sheet
   const [ask, setAsk] = useState(null);                      // in-app text dialog, replaces window.prompt
@@ -1060,7 +1061,7 @@ export default function StageDesigner() {
     { label:"Instrument schedule", onClick:()=>setShowSchedule(true) },
     { label:"Reset view", onClick:resetView },
     { sep:true },
-    ...(vp === "phone" ? [
+    ...(vp === "phone" || short ? [
       { label:"Grid", checked:showGrid, onClick:()=>setShowGrid(g=>!g) },
       { label:"Scale", checked:showMeasure, onClick:()=>setShowMeasure(m=>!m) },
       { label:"Grid size", hint:gridLabel, onClick:cycleGrid },
@@ -1069,6 +1070,7 @@ export default function StageDesigner() {
       { sep:true } ] : []),
     ...(vp !== "desktop" ? [ ...exportItems, { sep:true } ] : []),
     { label:"New project", danger:true, onClick:newProject },
+    ...(short ? [ { sep:true }, ...SITE_LINKS.map(([label, href]) => ({ label:label === "Apps" ? "All apps" : label, onClick:()=>{ window.location.href = href; } })) ] : []),
   ];
   const SHORT = { select:"Select", pan:"Pan", wall:"Wall", batten:"Batten", label:"Text", pin:"Pin", delete:"Delete" };
   const toolBtn = (t, mode) => {
@@ -1108,8 +1110,8 @@ export default function StageDesigner() {
       {showVenueEditor && <VenueEditorModal venue={venue} stageW={stageW} stageH={stageH} setStageW={setStageW} setStageH={setStageH} onClose={()=>setShowVenueEditor(false)} onApply={(d)=>{setVenue(d); setShowVenueEditor(false);}}/>}
 
       {/* ── Upstage Systems site bar, then the app's own top bar ── */}
-      <SiteHeader/>
-      <div style={{ display:"flex", alignItems:"center", gap:vp==="phone"?8:12, padding:vp==="phone"?"0 8px":"0 12px", minHeight:vp==="desktop"?52:56, background:COLORS.raised, borderBottom:`1px solid ${COLORS.border}`, flexShrink:0 }}>
+      {!short && <SiteHeader/>}
+      <div style={{ display:"flex", alignItems:"center", gap:vp==="phone"?8:12, padding:vp==="phone"?"0 8px":"0 12px", paddingTop:short?"env(safe-area-inset-top)":undefined, minHeight:vp==="desktop"||short?48:56, background:COLORS.raised, borderBottom:`1px solid ${COLORS.border}`, flexShrink:0 }}>
         <a href="https://apps.upstage.systems" title="Back to Upstage Systems apps" style={{ display:"flex", flex:"none", minHeight:44, alignItems:"center" }}><img src={vp==="desktop" ? logoHorizontal : logoMark} alt="Stage Designer by Upstage Systems" style={{ width:vp==="desktop"?148:44, height:"auto", display:"block", flex:"none" }}/></a>
         <div style={{ display:"flex", flexDirection:"column", lineHeight:1.2, minWidth:0, flex:vp==="desktop"?"none":1 }}>
           <span style={{ fontFamily:FONT_DISPLAY, textTransform:"uppercase", letterSpacing:"0.04em", fontWeight:600, fontSize:14, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:vp==="desktop"?150:undefined }}>{projectInfo.title || (vp==="desktop" ? "" : "Stage Designer")}</span>
@@ -1435,13 +1437,13 @@ export default function StageDesigner() {
           <div style={vp === "desktop" ? { position:"absolute", right:16, bottom:16, zIndex:30 } : { position:"absolute", right:8, top:8, zIndex:30 }}>{zoomBox(vp === "phone")}</div>
           {/* tablet: floating tools and Add button */}
           {vp === "tablet" && (
-            <div role="toolbar" aria-label="Tools" style={{ position:"absolute", left:12, top:12, zIndex:30, display:"flex", flexDirection:"column", gap:2, padding:4, background:COLORS.panel, border:`1px solid ${COLORS.border}`, borderRadius:8 }}>
+            <div role="toolbar" aria-label="Tools" style={{ position:"absolute", left:short?8:12, top:short?8:12, zIndex:30, display:short?"grid":"flex", gridTemplateColumns:short?"repeat(2, 52px)":undefined, flexDirection:"column", gap:2, padding:4, maxHeight:"calc(100% - 16px)", overflowY:"auto", background:COLORS.panel, border:`1px solid ${COLORS.border}`, borderRadius:8 }}>
               {iconBtn("undo","Undo",undo,!histCount.u)}{iconBtn("redo","Redo",redo,!histCount.r)}
               {TOOLS.map(t => toolBtn(t, "float"))}
               <button aria-label="Panels" title="Properties, layers and channels" onClick={()=>setPanelMode(m=>m?null:"peek")} style={ctl(!!panelMode,{width:52,height:52,padding:0,justifyContent:"center"})}><Icon name="layers" size={22}/></button>
             </div>)}
           {vp === "tablet" && !showLibrary && !panelMode && (
-            <button onClick={()=>setShowLibrary(true)} style={ghost({ position:"absolute", left:12, bottom:12, zIndex:30, height:48, background:COLORS.panel })}><Icon name="plus" size={20} sw={1.8}/><span>Add to plot</span></button>)}
+            <button onClick={()=>setShowLibrary(true)} style={ghost({ position:"absolute", left:short?8:12, bottom:short?8:12, zIndex:30, height:48, background:COLORS.panel })}><Icon name="plus" size={20} sw={1.8}/><span>Add to plot</span></button>)}
           {/* shortcuts popover (desktop) */}
           {vp === "desktop" && showKeys && (
             <div role="dialog" aria-label="Keyboard shortcuts" style={{ position:"absolute", right:16, bottom:76, zIndex:35, width:300, background:COLORS.panel, border:`1px solid ${COLORS.borderStrong}`, borderRadius:8, padding:12, fontSize:13, lineHeight:1.8, color:COLORS.text }}>
@@ -1483,7 +1485,7 @@ export default function StageDesigner() {
         </div>)}
 
       {/* status bar: desktop and tablet */}
-      {vp !== "phone" && (
+      {vp !== "phone" && !short && (
         <div style={{ flexShrink:0, display:"flex", alignItems:"center", gap:16, padding:"0 12px", minHeight:32, background:COLORS.raised, borderTop:`1px solid ${COLORS.border}`, fontSize:12, color:COLORS.textDim }}>
           <label style={{ display:"flex", alignItems:"center", gap:6 }}>Snap
             <select value={snapStep} onChange={e=>setSnapStep(+e.target.value)} style={{ background:COLORS.panel, color:COLORS.text, border:`1px solid ${COLORS.border}`, borderRadius:4, padding:"2px 6px", fontFamily:FONT_MONO, fontSize:12 }}>
