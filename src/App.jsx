@@ -1017,6 +1017,11 @@ export default function StageDesigner() {
   const moveScene = (id, d) => setScenes(sc => { const i = sc.findIndex(x => x.id === id), j = i + d; if (i < 0 || j < 0 || j >= sc.length) return sc; const n = sc.slice(); [n[i], n[j]] = [n[j], n[i]]; return n; });
   const resetView = () => {
     const r = vp !== "desktop" && svgRef.current ? svgRef.current.getBoundingClientRect() : null;
+    if (r && r.width > 0 && short) {              // phone held sideways: fit beside the two-column tool rail
+      const left = 132, z = Math.min(1.2, (r.width - left - 16) / (stageW * GRID), (r.height - 40) / ((stageH + 7) * GRID));
+      setZoom(z); setPan({ x: left + (r.width - left - 16 - stageW * GRID * z) / 2, y: Math.max(20, (r.height - (stageH + 4) * GRID * z) / 2) });
+      return;
+    }
     if (r && r.width > 0) {                       // fit the stage in the window on tablets and phones
       const z = Math.min(1.2, (r.width - 56) / (stageW * GRID), (r.height - 150) / ((stageH + 7) * GRID));
       setZoom(z); setPan({ x: (r.width - stageW * GRID * z) / 2 + 12, y: Math.max(52, (r.height - (stageH + 4) * GRID * z) / 2) });
@@ -1024,7 +1029,7 @@ export default function StageDesigner() {
     }
     setZoom(1); setPan({ x: 80 + (venue.stageOffX||0)*GRID, y: 60 + (venue.stageOffY||0)*GRID });
   };
-  useEffect(() => { if (vp !== "desktop") { const t = setTimeout(resetView, 60); return () => clearTimeout(t); } }, [vp]);
+  useEffect(() => { if (vp !== "desktop") { const t = setTimeout(resetView, 60); return () => clearTimeout(t); } }, [vp, short]);
   const zoomBy = (f) => setZoom(z => Math.min(MAX_ZOOM, Math.max(0.15, z * f)));
   const inWorkspace = showBuild || show3D || showNotes || showLighting || showScenes;
   const closeAll = () => { setShowBuild(false); setShow3D(false); setShowNotes(false); setShowLighting(false); setShowScenes(false); };
