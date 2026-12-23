@@ -1448,7 +1448,7 @@ export default function StageDesigner() {
               <button aria-label="Panels" title="Properties, layers and channels" onClick={()=>setPanelMode(m=>m?null:"peek")} style={ctl(!!panelMode,{width:52,height:52,padding:0,justifyContent:"center"})}><Icon name="layers" size={22}/></button>
             </div>)}
           {vp === "tablet" && !showLibrary && !panelMode && (
-            <button onClick={()=>setShowLibrary(true)} style={ghost({ position:"absolute", left:short?8:12, bottom:short?8:12, zIndex:30, height:48, background:COLORS.panel })}><Icon name="plus" size={20} sw={1.8}/><span>Add to plot</span></button>)}
+            <button onClick={()=>setShowLibrary(true)} style={ghost({ position:"absolute", ...(short ? { right:8 } : { left:12 }), bottom:short?8:12, zIndex:30, height:48, background:COLORS.panel })}><Icon name="plus" size={20} sw={1.8}/><span>Add to plot</span></button>)}
           {/* shortcuts popover (desktop) */}
           {vp === "desktop" && showKeys && (
             <div role="dialog" aria-label="Keyboard shortcuts" style={{ position:"absolute", right:16, bottom:76, zIndex:35, width:300, background:COLORS.panel, border:`1px solid ${COLORS.borderStrong}`, borderRadius:8, padding:12, fontSize:13, lineHeight:1.8, color:COLORS.text }}>
