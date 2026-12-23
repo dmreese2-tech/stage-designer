@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="robots" content="noindex">
+<title>Viewport test</title>
+<style>body{margin:0;background:#333;padding:8px;font:12px sans-serif;color:#ccc}iframe{display:block;border:0;background:#fff}</style></head>
+<body><div id="l"></div><iframe id="f"></iframe>
+<script>
+var p=new URLSearchParams(location.search),w=+p.get('w')||844,h=+p.get('h')||390,u=p.get('u')||'/stage-designer/';
+var ok=['https://apps.upstage.systems/','https://upstage.systems/'];
+if(u.charAt(0)==='/'&&u.charAt(1)!=='/')u=location.origin+u;
+if(!ok.some(function(o){return u.indexOf(o)===0}))u=location.origin+'/stage-designer/';
+var f=document.getElementById('f');f.width=w;f.height=h;f.src=u;
+document.getElementById('l').textContent=w+' x '+h+'  '+u;
+</script></body></html>
